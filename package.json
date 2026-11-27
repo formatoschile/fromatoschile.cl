@@ -11,6 +11,7 @@
     "format": "oxfmt src",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "bun test src shopify",
+    "test:tracking": "bun scripts/tracking-smoke.ts",
     "verify": "bun run lint && bun run format:check && bun run typecheck && bun run test",
     "update-packages": "bun scripts/update-packages.ts",
     "backfill-thumbnails": "bun scripts/backfill-preview-thumbnails.ts"
@@ -41,6 +42,7 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "agent-browser": "0.45.0",
     "babel-plugin-react-compiler": "1.0.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
@@ -50,6 +52,7 @@
     "typescript": "7.0.2"
   },
   "trustedDependencies": [
-    "@sentry/cli"
+    "@sentry/cli",
+    "agent-browser"
   ]
 }
