@@ -23,10 +23,11 @@ interface FakePage {
   inserted: { src: string; async: boolean }[];
   /** Fires the window `load` event. */
   fireLoad: () => void;
-  /** Fires any window event by name, e.g. `pointerdown`. */
+  /** Fires any window event by name, e.g. `click`. */
   fire: (name: string) => void;
   /** The fake `history.pushState` the page ended up with, and its calls. */
-  pushState: () => void;
+  pushState: (url?: string) => void;
+  replaceState: (url?: string) => void;
   pushStateCalls: number;
   window: Record<string, unknown>;
   /** Runs the idle callbacks / timers queued so far. */
@@ -53,10 +54,10 @@ function runLayoutScripts(
   };
   const history = {
     pushStateCalls: 0,
-    pushState() {
+    pushState(_state?: unknown, _title?: string, _url?: string) {
       history.pushStateCalls += 1;
     },
-    replaceState() {},
+    replaceState(_state?: unknown, _title?: string, _url?: string) {},
   };
   const fakeWindow: Record<string, unknown> = {
     location: { href: "https://www.formatoschile.cl/?utm_source=google" },
@@ -98,7 +99,10 @@ function runLayoutScripts(
     inserted,
     fireLoad: () => listeners.load?.(),
     fire: (name) => listeners[name]?.(),
-    pushState: () => (fakeWindow.history as typeof history).pushState(),
+    pushState: (url) =>
+      (fakeWindow.history as typeof history).pushState(null, "", url),
+    replaceState: (url) =>
+      (fakeWindow.history as typeof history).replaceState(null, "", url),
     get pushStateCalls() {
       return history.pushStateCalls;
     },
@@ -147,32 +151,57 @@ describe("buildGtmSnippet", () => {
     expect(page.inserted).toHaveLength(1);
   });
 
-  test.each(["pointerdown", "keydown", "touchstart"])(
-    "loads at once on the first %s",
-    (name) => {
-      const page = runLayoutScripts("GTM-WQN2XMW4");
-
-      page.fire(name);
-      page.fire(name);
-
-      expect(page.inserted).toHaveLength(1);
-    }
-  );
-
-  test("loads on the first history navigation, and still calls through", () => {
+  test.each(["click", "keydown"])("loads at once on the first %s", (name) => {
     const page = runLayoutScripts("GTM-WQN2XMW4");
 
-    page.pushState();
-    page.pushState();
+    page.fire(name);
+    page.fire(name);
+
+    expect(page.inserted).toHaveLength(1);
+  });
+
+  test("scroll gestures don't load it", () => {
+    const page = runLayoutScripts("GTM-WQN2XMW4");
+
+    page.fire("pointerdown");
+    page.fire("touchstart");
+
+    expect(page.inserted).toEqual([]);
+  });
+
+  test("loads on the first navigation to another URL, and still calls through", () => {
+    const page = runLayoutScripts("GTM-WQN2XMW4");
+
+    page.pushState("/product/x");
+    page.pushState("/product/y");
 
     expect(page.inserted).toHaveLength(1);
     expect(page.pushStateCalls).toBe(2);
   });
 
+  test("replaceState to another URL loads it", () => {
+    const page = runLayoutScripts("GTM-WQN2XMW4");
+
+    page.replaceState("/?page=2");
+
+    expect(page.inserted).toHaveLength(1);
+  });
+
+  test("Next's replaceState to the current URL at hydration does not", () => {
+    const page = runLayoutScripts("GTM-WQN2XMW4");
+
+    page.replaceState("https://www.formatoschile.cl/?utm_source=google");
+    page.replaceState("/?utm_source=google");
+    page.replaceState();
+    page.pushState("/?utm_source=google");
+
+    expect(page.inserted).toEqual([]);
+  });
+
   test("injects once however many triggers fire", () => {
     const page = runLayoutScripts("GTM-WQN2XMW4", { readyState: "complete" });
 
-    page.fire("pointerdown");
+    page.fire("click");
     page.runIdle();
     (page.window.fcLoadGtm as () => void)();
 

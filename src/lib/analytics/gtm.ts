@@ -15,8 +15,11 @@
  * Google tag (~300 KB together) otherwise compete with the content for
  * bandwidth in the first seconds. It is injected at whichever comes first:
  * after the page's `load` event plus an idle moment (2s cap), the visitor's
- * first pointerdown / keydown / touchstart, or the first
- * `history.pushState` / `replaceState` (a client-side navigation). The
+ * first click / keydown (not pointerdown or touchstart: those also open a
+ * scroll gesture), or the first
+ * `history.pushState` / `replaceState` that changes the URL (a client-side
+ * navigation; Next's own replaceState to the current URL at hydration doesn't
+ * count). The
  * dataLayer, its `gtm.js` start event and everything `trackEvent` pushes work
  * the same either way: GTM replays the queue, in order, when it arrives.
  * `window.fcLoadGtm()` injects it on demand (see ./gtmReady.ts).
@@ -47,11 +50,13 @@ const GTM_IDLE_TIMEOUT_MS = 2000;
 
 /**
  * Google's standard loader, minus the `l` parameter (we use the default
- * `dataLayer`), with the script injection moved to the first of load + idle, interaction or navigation. Returns
- * null for anything that is not a container ID — the
- * value is interpolated into a script, and the root layout calls this on
- * every page, so a bad ID must mean "no GTM", never a 500. (Env validation
- * normally rejects it at startup; SKIP_ENV_VALIDATION turns that off.)
+ * `dataLayer`), with the script injection moved to the first of load + idle,
+ * interaction or navigation.
+ *
+ * Returns null for anything that is not a container ID — the value is
+ * interpolated into a script, and the root layout calls this on every page,
+ * so a bad ID must mean "no GTM", never a 500. (Env validation normally
+ * rejects it at startup; SKIP_ENV_VALIDATION turns that off.)
  */
 export function buildGtmSnippet({
   containerId,
@@ -85,14 +90,17 @@ export function buildGtmSnippet({
       "); }",
     "}",
     "if (d.readyState === 'complete') { idle(); } else { w.addEventListener('load', idle); }",
-    "['pointerdown', 'keydown', 'touchstart'].forEach(function (name) {",
+    "['click', 'keydown'].forEach(function (name) {",
     "w.addEventListener(name, load, { capture: true, once: true, passive: true });",
     "});",
     // Not undone afterwards: Next wraps these too, and restoring ours would
     // clobber its wrapper. Once requested, `load` is a no-op.
     "if (w.history) { ['pushState', 'replaceState'].forEach(function (name) {",
     "var original = w.history[name];",
-    "w.history[name] = function () { load(); return original.apply(this, arguments); };",
+    "w.history[name] = function (state, title, url) {",
+    "try { if (url != null && new URL(url, w.location.href).href !== w.location.href) load(); } catch (e) {}",
+    "return original.apply(this, arguments);",
+    "};",
     "}); }",
     `})(window, document, '${containerId}');`,
   ].join(" ");

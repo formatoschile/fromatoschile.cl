@@ -16,8 +16,15 @@ const PHONE_MEDIA = "(max-width: 639px)";
 // Sheet width: viewport minus the page inset (--inset-x, 1rem a side on phones,
 // 3rem from 640px) and the viewer's own padding (px-4 / sm:px-8), up to 40rem.
 const PHONE_SIZES = "calc(100vw - 4rem)";
-const DESKTOP_SIZES =
-  "(min-width: 1024px) 40rem, min(calc(100vw - 10rem), 40rem)";
+// From 1024px the sheet sits in the product page's `lg:basis-4/6` column
+// (flex, gap-8, so about (content width - 2rem) x 2/3) minus the viewer's
+// padding (4rem); the page inset is 6rem a side, 10rem from 80rem. Capped at
+// 40rem, which is what the sheet reaches on wide screens.
+const DESKTOP_SIZES = [
+  "(min-width: 80rem) min(calc((100vw - 22rem) * 2 / 3 - 4rem), 40rem)",
+  "(min-width: 64rem) min(calc((100vw - 14rem) * 2 / 3 - 4rem), 40rem)",
+  "min(calc(100vw - 10rem), 40rem)",
+].join(", ");
 
 interface PlaceholderPictureProps {
   image: ShopifyImageData;

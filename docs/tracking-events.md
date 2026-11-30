@@ -18,8 +18,8 @@ every page the dataLayer starts with the Consent Mode default
 
 To keep the first seconds free for content on slow phones, the `gtm.js`
 *download* waits for the first of: the page's `load` event plus an idle moment
-(2s cap), the visitor's first pointerdown / keydown / touchstart, a
-`history.pushState` / `replaceState`, or the cart/buy-now checkout click. The
+(2s cap), the visitor's first click / keydown (not pointerdown/touchstart: they also
+start a scroll), a `history.pushState` / `replaceState` to a different URL, or the cart/buy-now checkout click. The
 dataLayer itself (consent default, the `gtm.js` start event, every event) is
 unchanged and replayed in order. Because GA4 reads the live URL when gtm.js
 runs, the start event also carries `page_location` and `page_referrer` **as at

@@ -24,7 +24,6 @@ export const PlaceholderBackdrop: React.FC<PlaceholderBackdropProps> = async ({
     <img
       src={dataUrl}
       alt=""
-      aria-hidden="true"
       width={image.width}
       height={image.height}
       className="absolute inset-0 h-full w-full object-contain blur-lg"
