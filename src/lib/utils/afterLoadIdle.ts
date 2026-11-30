@@ -36,11 +36,8 @@ export function runAfterLoadIdle({
   };
 
   const isLoaded = document.readyState === "complete";
-  if (isLoaded) {
-    scheduleIdle();
-  } else {
-    window.addEventListener("load", scheduleIdle, { once: true });
-  }
+  if (isLoaded) scheduleIdle();
+  if (!isLoaded) window.addEventListener("load", scheduleIdle, { once: true });
 
   return () => {
     isCancelled = true;

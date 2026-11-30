@@ -1,8 +1,9 @@
 /// <reference types="bun" />
 
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { readFileSync } from "node:fs";
 
-import { isGtmPending, waitForGtm } from "./gtmReady";
+import { GTM_FLUSH_EVENT, isGtmPending, waitForGtm } from "./gtmReady";
 
 const realWindow = globalThis.window;
 
@@ -14,6 +15,23 @@ function setWindow(fakeWindow: Record<string, unknown>) {
   Object.assign(globalThis, { window: fakeWindow });
   return fakeWindow as { dataLayer?: Record<string, unknown>[] };
 }
+
+describe("GTM_FLUSH_EVENT", () => {
+  test("matches no event trigger of the GTM container", () => {
+    const container = JSON.parse(
+      readFileSync("docs/gtm/container-v2.json", "utf8")
+    ) as unknown;
+    // Every `^...$`-style regex the container's triggers match events with.
+    const patterns = [
+      ...JSON.stringify(container).matchAll(/"value":\s*"(\^[^"]*)"/g),
+    ].map((match) => JSON.parse(`"${match[1]}"`) as string);
+
+    expect(patterns.length).toBeGreaterThan(0);
+    for (const pattern of patterns) {
+      expect(new RegExp(pattern).test(GTM_FLUSH_EVENT)).toBe(false);
+    }
+  });
+});
 
 describe("waitForGtm", () => {
   test("resolves at once when GTM is not in use", async () => {
@@ -38,6 +56,7 @@ describe("waitForGtm", () => {
     expect(load).toHaveBeenCalledTimes(1);
 
     const flush = page.dataLayer?.at(-1) as { eventCallback: () => void };
+    expect(page.dataLayer?.at(-1)?.event).toBe(GTM_FLUSH_EVENT);
     flush.eventCallback();
     await waiting;
   });

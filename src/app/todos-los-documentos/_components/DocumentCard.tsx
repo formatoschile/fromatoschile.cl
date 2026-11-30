@@ -16,12 +16,15 @@ interface DocumentCardProps {
   analyticsItem: AnalyticsItem;
   /** First-row card: its thumbnail loads at once instead of lazily. */
   isPriority?: boolean;
+  /** The first visible card: its thumbnail also gets high fetch priority. */
+  hasHighFetchPriority?: boolean;
 }
 
 export const DocumentCard: React.FC<DocumentCardProps> = ({
   product,
   analyticsItem,
   isPriority = false,
+  hasHighFetchPriority = false,
 }) => {
   const { category, price } = getProductCardDisplay(product);
 
@@ -44,6 +47,7 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
         <DocumentThumbnail
           image={product.featuredImage}
           isPriority={isPriority}
+          hasHighFetchPriority={hasHighFetchPriority}
         />
 
         <h3 className="text-ink mt-4 min-h-[3rem] text-base leading-snug">

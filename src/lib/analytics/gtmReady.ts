@@ -7,6 +7,15 @@ declare global {
   }
 }
 
+/**
+ * The dataLayer event `waitForGtm` pushes, only to get GTM's `eventCallback`.
+ * Its name must match none of the container's trigger patterns: `^fc_.*`
+ * (forwarded to GA4 with whatever labels the previous push left in GTM's data
+ * model) and the ecommerce events. GTM still calls `eventCallback` once it has
+ * processed an event no tag fires on. Checked in gtmReady.test.ts.
+ */
+export const GTM_FLUSH_EVENT = "gtm_flush";
+
 /** Longest the site ever waits for Tag Manager before moving on. */
 export const GTM_FLUSH_TIMEOUT_MS = 1000;
 
@@ -45,7 +54,7 @@ export function waitForGtm({
     loadGtmNow();
     window.dataLayer ??= [];
     window.dataLayer.push({
-      event: "fc_gtm_flush",
+      event: GTM_FLUSH_EVENT,
       eventCallback: handleProcessed,
       eventTimeout: timeoutMs,
     });

@@ -25,16 +25,28 @@ unchanged and replayed in order. Because GA4 reads the live URL when gtm.js
 runs, the start event also carries `page_location` and `page_referrer` **as at
 landing** (campaign parameters included).
 
-**Container to-do (not doable from code):** make the Google tag's first
-`page_view` send those two values (Data Layer Variables `page_location` and
-`page_referrer`, set as `page_location` / `page_referrer` fields on the tag
-that fires on the *Initialization* / *All Pages* trigger). Until then, a visitor
-who navigates before gtm.js arrives has that first page view credited to the
-page they were on by then, without its UTMs / click IDs.
+**Container to-do (not doable from code; steps to check, not verified UI
+instructions):** the first `page_view` should report the landing URL and
+referrer, but *later* page views (enhanced measurement's history-change
+`page_view` on each client-side navigation) must keep the live URL. Setting
+`page_location` / `page_referrer` as fields on the Google tag itself would
+probably apply to all its hits and credit every SPA page view to the landing
+URL, so scope it to the first hit only: e.g. send them from a dedicated
+initial-`page_view` tag fired on the `gtm.js` start event (the one carrying
+those two values) with the Google tag's automatic first page view and the
+history-change page views left on the live URL, or an event-settings variable
+that is only set for that first hit. Until then, a visitor who navigates before
+gtm.js arrives has that first page view credited to the page they were on by
+then, without its UTMs / click IDs. **Verify in Tag Assistant / DebugView:**
+the first hit carries the landing URL (with UTMs / click IDs) and referrer, and
+later SPA page views carry their own URL.
 
 Cart checkout: if gtm.js hasn't run when "Pagar" is pressed, it is injected at
 once and the redirect waits for `fc_checkout_click` to be processed (dataLayer
-`eventCallback`), at most 1s. "Compra" (buy now) starts the download but does
+`eventCallback`), at most 1s. That flush push is the event `gtm_flush`, named
+so that neither container trigger (`^fc_.*`, the ecommerce events) matches it:
+otherwise it would be forwarded to GA4 as a duplicate event carrying the
+previous event's labels. "Compra" (buy now) starts the download but does
 not wait: the server round trip takes at least as long.
 
 ## What the site does *not* send

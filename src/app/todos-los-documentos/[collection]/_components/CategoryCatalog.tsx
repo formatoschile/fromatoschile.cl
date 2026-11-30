@@ -82,6 +82,7 @@ export const CategoryCatalog: React.FC<CategoryCatalogProps> = ({
                   product={product}
                   analyticsItem={analyticsItems[index]}
                   isPriority={index < FIRST_ROW_CARD_COUNT}
+                  hasHighFetchPriority={index === 0}
                 />
               ))}
             </div>
