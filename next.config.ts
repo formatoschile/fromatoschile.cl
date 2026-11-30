@@ -109,7 +109,22 @@ const PDF_RENDERING_FILES = [
   './node_modules/pdfjs-dist/wasm/**',
 ];
 
+// Product pages whose Shopify product was deleted in favour of another, so
+// old links and search rankings land on the replacement (308).
+const RETIRED_PRODUCT_REDIRECTS = [
+  {
+    source: '/product/contrato-de-trabajo-indefinido',
+    destination: '/product/laboral-contrato-de-trabajo-indefinido',
+  },
+];
+
 const nextConfig: NextConfig = {
+  async redirects() {
+    return RETIRED_PRODUCT_REDIRECTS.map((redirect) => ({
+      ...redirect,
+      permanent: true,
+    }));
+  },
   async headers() {
     return [
       {
