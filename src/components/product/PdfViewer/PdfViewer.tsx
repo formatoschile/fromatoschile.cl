@@ -1,18 +1,30 @@
 "use client";
 
 import { ArrowDownIcon, ArrowUpIcon } from "@heroicons/react/24/outline";
+import Image from "next/image";
 
 import { IconButton } from "@/components/ui/IconButton/IconButton";
+import type { Image as ShopifyImage } from "@/lib/shopify/types";
 
 import { usePdfViewer } from "./usePdfViewer";
 import { useTrackPreview } from "./useTrackPreview";
 
 interface PdfViewerProps {
   url: string;
+  /** Page-1 image of the same PDF (the product's card thumbnail). */
+  placeholderImage?: ShopifyImage | null;
 }
 
-/** Paginated preview of the watermarked preview PDF, rendered page-by-page with pdf.js. */
-export const PdfViewer: React.FC<PdfViewerProps> = ({ url }) => {
+/**
+ * Paginated preview of the watermarked preview PDF, rendered page-by-page
+ * with pdf.js. pdf.js, its worker and the PDF take a while to arrive, so
+ * `placeholderImage` is shown at once and swapped for the canvas when page 1
+ * is drawn.
+ */
+export const PdfViewer: React.FC<PdfViewerProps> = ({
+  url,
+  placeholderImage,
+}) => {
   const {
     canvasRef,
     currentPage,
@@ -63,7 +75,19 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ url }) => {
       {/* A4-shaped sheet sized from the column width (capped at 40rem), so it
           reads like a real page and never letterboxes. */}
       <div className="mx-auto aspect-[210/297] w-[min(100%,40rem)] overflow-hidden bg-white shadow-md">
-        {isLoading && (
+        {isLoading && placeholderImage && (
+          <Image
+            src={placeholderImage.url}
+            width={placeholderImage.width}
+            height={placeholderImage.height}
+            alt="Vista previa del documento, página 1"
+            sizes="(min-width: 1024px) 40rem, 100vw"
+            loading="eager"
+            fetchPriority="high"
+            className="h-full w-full object-contain"
+          />
+        )}
+        {isLoading && !placeholderImage && (
           <div className="h-full w-full animate-pulse bg-neutral-100" />
         )}
         <canvas

@@ -118,7 +118,10 @@ const ProductPage: React.FC<ProductPageProps> = async (props) => {
           <div className="flex flex-col gap-8 lg:flex-row">
             <div className="w-full lg:basis-4/6">
               {product.previewPdf?.reference?.url ? (
-                <PdfViewer url={product.previewPdf.reference.url} />
+                <PdfViewer
+                  url={product.previewPdf.reference.url}
+                  placeholderImage={product.featuredImage}
+                />
               ) : null}
             </div>
 
