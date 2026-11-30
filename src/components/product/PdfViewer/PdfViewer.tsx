@@ -4,9 +4,9 @@ import { useRef } from "react";
 import { ArrowDownIcon, ArrowUpIcon } from "@heroicons/react/24/outline";
 
 import { IconButton } from "@/components/ui/IconButton/IconButton";
-import { ShopifyImage } from "@/components/ui/ShopifyImage/ShopifyImage";
 import type { Image as ShopifyImageData } from "@/lib/shopify/types";
 
+import { PlaceholderPicture } from "./PlaceholderPicture";
 import { useDeferredStart } from "./useDeferredStart";
 import { usePdfViewer } from "./usePdfViewer";
 import { useTrackPreview } from "./useTrackPreview";
@@ -15,6 +15,8 @@ interface PdfViewerProps {
   url: string;
   /** Page-1 image of the same PDF (the product's card thumbnail). */
   placeholderImage?: ShopifyImageData | null;
+  /** Tiny data-URL version of the placeholder, shown blurred behind it. */
+  blurDataUrl?: string | null;
 }
 
 /**
@@ -28,6 +30,7 @@ interface PdfViewerProps {
 export const PdfViewer: React.FC<PdfViewerProps> = ({
   url,
   placeholderImage,
+  blurDataUrl,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const shouldLoad = useDeferredStart({
@@ -86,17 +89,18 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
 
       {/* A4-shaped sheet sized from the column width (capped at 40rem), so it
           reads like a real page and never letterboxes. */}
-      <div className="mx-auto aspect-[210/297] w-[min(100%,40rem)] overflow-hidden bg-white shadow-md">
+      <div className="relative mx-auto aspect-[210/297] w-[min(100%,40rem)] overflow-hidden bg-white shadow-md">
+        {isLoading && blurDataUrl && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 scale-110 bg-cover bg-center blur-lg"
+            style={{ backgroundImage: `url(${blurDataUrl})` }}
+          />
+        )}
         {isLoading && placeholderImage && (
-          <ShopifyImage
-            src={placeholderImage.url}
-            width={placeholderImage.width}
-            height={placeholderImage.height}
+          <PlaceholderPicture
+            image={placeholderImage}
             alt="Vista previa del documento, página 1"
-            sizes="(min-width: 1024px) 40rem, 100vw"
-            loading="eager"
-            fetchPriority="high"
-            className="h-full w-full object-contain"
           />
         )}
         {isLoading && !placeholderImage && (

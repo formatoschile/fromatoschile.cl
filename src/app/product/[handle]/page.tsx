@@ -11,6 +11,7 @@ import { ProductDescription } from "@/components/product/ProductDescription";
 import { toAnalyticsItem } from "@/lib/analytics";
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from "@/lib/seo/jsonLd";
 import { getProduct, getProducts } from "@/lib/shopify";
+import { getImageBlurDataUrl } from "@/lib/shopify/imageBlur";
 import { HIDDEN_PRODUCT_TAG } from "@/lib/utils/constants";
 import { getProductCategory } from "@/lib/utils/product";
 
@@ -82,6 +83,9 @@ const ProductPage: React.FC<ProductPageProps> = async (props) => {
   if (!product) return notFound();
 
   const category = getProductCategory(product);
+  const blurDataUrl = product.featuredImage
+    ? await getImageBlurDataUrl(product.featuredImage.url)
+    : null;
   const productJsonLd = buildProductJsonLd(product);
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd(
@@ -121,6 +125,7 @@ const ProductPage: React.FC<ProductPageProps> = async (props) => {
                 <PdfViewer
                   url={product.previewPdf.reference.url}
                   placeholderImage={product.featuredImage}
+                  blurDataUrl={blurDataUrl}
                 />
               ) : null}
             </div>
