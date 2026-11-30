@@ -80,6 +80,7 @@ const CSP_DIRECTIVES: Record<string, string[]> = {
     "'self'",
     'https://cdn.shopify.com', // pdf.js preview fetches
     'https://*.google-analytics.com', // GA4 collect
+    'https://analytics.google.com', // GA4 collect
     'https://*.analytics.google.com', // GA4 collect (regional endpoints)
     'https://*.googletagmanager.com', // Google tag
     ...GOOGLE_SIGNALS_HOSTS, // Google signals

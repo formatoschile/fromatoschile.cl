@@ -1,10 +1,10 @@
 "use client";
 
 import { ArrowDownIcon, ArrowUpIcon } from "@heroicons/react/24/outline";
-import Image from "next/image";
 
 import { IconButton } from "@/components/ui/IconButton/IconButton";
-import type { Image as ShopifyImage } from "@/lib/shopify/types";
+import { ShopifyImage } from "@/components/ui/ShopifyImage/ShopifyImage";
+import type { Image as ShopifyImageData } from "@/lib/shopify/types";
 
 import { usePdfViewer } from "./usePdfViewer";
 import { useTrackPreview } from "./useTrackPreview";
@@ -12,7 +12,7 @@ import { useTrackPreview } from "./useTrackPreview";
 interface PdfViewerProps {
   url: string;
   /** Page-1 image of the same PDF (the product's card thumbnail). */
-  placeholderImage?: ShopifyImage | null;
+  placeholderImage?: ShopifyImageData | null;
 }
 
 /**
@@ -76,7 +76,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
           reads like a real page and never letterboxes. */}
       <div className="mx-auto aspect-[210/297] w-[min(100%,40rem)] overflow-hidden bg-white shadow-md">
         {isLoading && placeholderImage && (
-          <Image
+          <ShopifyImage
             src={placeholderImage.url}
             width={placeholderImage.width}
             height={placeholderImage.height}
