@@ -27,9 +27,17 @@ interface UsePdfViewerResult {
 
 /**
  * Loads a PDF with pdf.js and renders the current page to a canvas.
- * Dynamically imports pdf.js so it never lands in the server bundle.
+ * Dynamically imports pdf.js so it never lands in the server bundle, and
+ * only once `shouldLoad` is true.
  */
-export const usePdfViewer = (url: string): UsePdfViewerResult => {
+export const usePdfViewer = ({
+  url,
+  shouldLoad,
+}: {
+  url: string;
+  /** Hold off on fetching pdf.js, its worker and the PDF until true. */
+  shouldLoad: boolean;
+}): UsePdfViewerResult => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const documentRef = useRef<PDFDocumentProxy | null>(null);
   const loadingTaskRef = useRef<PDFDocumentLoadingTask | null>(null);
@@ -39,6 +47,8 @@ export const usePdfViewer = (url: string): UsePdfViewerResult => {
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
+    if (!shouldLoad) return;
+
     let isCancelled = false;
 
     const loadDocument = async () => {
@@ -78,7 +88,7 @@ export const usePdfViewer = (url: string): UsePdfViewerResult => {
       loadingTaskRef.current = null;
       documentRef.current = null;
     };
-  }, [url]);
+  }, [url, shouldLoad]);
 
   useEffect(() => {
     const pdfDocument = documentRef.current;

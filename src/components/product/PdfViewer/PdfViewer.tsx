@@ -1,11 +1,13 @@
 "use client";
 
+import { useRef } from "react";
 import { ArrowDownIcon, ArrowUpIcon } from "@heroicons/react/24/outline";
 
 import { IconButton } from "@/components/ui/IconButton/IconButton";
 import { ShopifyImage } from "@/components/ui/ShopifyImage/ShopifyImage";
 import type { Image as ShopifyImageData } from "@/lib/shopify/types";
 
+import { useDeferredStart } from "./useDeferredStart";
 import { usePdfViewer } from "./usePdfViewer";
 import { useTrackPreview } from "./useTrackPreview";
 
@@ -19,12 +21,19 @@ interface PdfViewerProps {
  * Paginated preview of the watermarked preview PDF, rendered page-by-page
  * with pdf.js. pdf.js, its worker and the PDF take a while to arrive, so
  * `placeholderImage` is shown at once and swapped for the canvas when page 1
- * is drawn.
+ * is drawn. With a placeholder, loading waits until the page is loaded and
+ * idle (so it doesn't compete with the page's own LCP image) or the visitor
+ * touches the viewer; without one, it starts right away.
  */
 export const PdfViewer: React.FC<PdfViewerProps> = ({
   url,
   placeholderImage,
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const shouldLoad = useDeferredStart({
+    elementRef: containerRef,
+    isImmediate: !placeholderImage,
+  });
   const {
     canvasRef,
     currentPage,
@@ -33,7 +42,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
     hasError,
     goToPreviousPage,
     goToNextPage,
-  } = usePdfViewer(url);
+  } = usePdfViewer({ url, shouldLoad });
   useTrackPreview({ url, numPages, currentPage });
 
   if (hasError) {
@@ -47,7 +56,10 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   }
 
   return (
-    <div className="bg-primary relative w-full px-4 pt-8 pb-4 shadow-[inset_0_0_4rem_rgba(12,59,48,0.4)] sm:px-8 sm:pt-16 sm:pb-8">
+    <div
+      ref={containerRef}
+      className="bg-primary relative w-full px-4 pt-8 pb-4 shadow-[inset_0_0_4rem_rgba(12,59,48,0.4)] sm:px-8 sm:pt-16 sm:pb-8"
+    >
       {numPages > 1 && (
         <div className="absolute top-4 right-4 z-10 flex flex-col items-center gap-2 sm:top-6 sm:right-6">
           <span className="text-ink text-sm">
