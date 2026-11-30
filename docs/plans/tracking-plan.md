@@ -409,7 +409,7 @@ drop in reported conversions is expected, not alarming, and record 15 October
 - [ ] `CONSENT_REQUIRED = true` deployed on 14 October 2027, verified live on the 15th, baseline recorded
 - [ ] Customer Privacy API wired: every choice also sets Shopify's tracking consent for checkout. **Split out of the consent PR, 27 November 2026:** shopify.dev documents headless consent only for Hydrogen (`window.Shopify.loadFeatures('consent-tracking-api')` with `headlessStorefront`, `checkoutRootDomain`, `storefrontRootDomain`, `storefrontAccessToken`, but no loader URL for a non-Hydrogen site, and newer Hydrogen sets consent through HTTP-only cookies via a same-origin Storefront API proxy). Resolve with Shopify support or by reading `@shopify/hydrogen`'s `core/shopify-scripts` before building. Until then an opt-out from the footer does not reach checkout's pixels — acceptable while the banner is off, must be closed before 15 October 2027
 - [ ] Container work per the runbook, published
-- [ ] Cookie inventory (`docs/cookie-inventory.md`) — site + Shopify checkout cookies
+- [x] Cookie inventory (`docs/cookie-inventory.md`) — site + Shopify checkout cookies (30 November 2026; thank-you page still to observe at the next test order)
 - [ ] Cookie policy and privacy policy pages (Shopify pages, served by the `[page]` route) updated by the client from the inventory
 - [ ] Go-live date recorded as the reporting baseline
 
