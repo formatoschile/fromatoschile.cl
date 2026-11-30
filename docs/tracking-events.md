@@ -172,3 +172,12 @@ Each item, built only by `toAnalyticsItem` / `cartItemToAnalyticsItem`:
 
 In the browser console on any page, `window.dataLayer` lists every push in
 order. Unit tests: `bun run test`.
+
+End to end: `bun run test:tracking` (`scripts/tracking-smoke.ts`) walks the
+funnel in a real browser and checks every event in this file except
+`fc_checkout_error`, plus the rules under "Fields on every push". Run it
+against a production build (`bun run build && bun run start`, or a preview
+URL as argument): in `next dev` Strict Mode duplicates pushes and it fails
+on duplicates. It creates real (abandoned) Shopify carts but never reaches
+checkout. Its label list mirrors `LABEL_KEYS` in `trackEvent.ts`; change
+both together.
