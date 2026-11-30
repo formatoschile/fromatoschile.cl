@@ -148,38 +148,6 @@ async function findLineId(merchandiseId: string): Promise<string | undefined> {
   return cart?.lines.find((line) => line.merchandise.id === merchandiseId)?.id;
 }
 
-export async function buyNow(
-  _prevState: unknown,
-  selectedVariantId: string | undefined
-) {
-  if (!selectedVariantId) {
-    return "Error starting checkout";
-  }
-
-  if (await isActionRateLimited("buyNow")) {
-    return RATE_LIMIT_MESSAGE;
-  }
-
-  let checkoutUrl: string;
-
-  try {
-    // A standalone cart for a direct "buy now" — keeps the user's main cart untouched.
-    const cart = await createCartWithCampaign({
-      lines: [{ merchandiseId: selectedVariantId, quantity: 1 }],
-    });
-    checkoutUrl = cart.checkoutUrl;
-  } catch (e) {
-    return handleCartActionError(e, {
-      action: "buyNow",
-      fallback: "Error starting checkout",
-    });
-  }
-
-  // Must run outside try/catch — redirect() throws internally.
-  // Checkout is an external Shopify URL, outside the typed-routes union.
-  redirect(checkoutUrl as Route);
-}
-
 export async function redirectToCheckout() {
   if (await isActionRateLimited("redirectToCheckout")) {
     throw new Error("Too many requests");
