@@ -117,6 +117,15 @@ const RETIRED_PRODUCT_REDIRECTS = [
     source: '/product/contrato-de-trabajo-indefinido',
     destination: '/product/laboral-contrato-de-trabajo-indefinido',
   },
+  // Duplicates removed in favour of the copies with the more blurred preview.
+  {
+    source: '/product/societario-acta-de-sesion-de-directorio',
+    destination: '/product/societario-acta-sesion-directorio',
+  },
+  {
+    source: '/product/societario-carta-de-renuncia-gerente-director',
+    destination: '/product/societario-carta-renuncia-gerente-director',
+  },
 ];
 
 const nextConfig: NextConfig = {
