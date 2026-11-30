@@ -13,10 +13,11 @@ import type { Image as ShopifyImageData } from "@/lib/shopify/types";
 const PHONE_WIDTHS = [480, 640, 750, 828] as const;
 const DESKTOP_WIDTHS = [640, 828, 1080, 1280] as const;
 const PHONE_MEDIA = "(max-width: 639px)";
-// Sheet width: viewport minus the viewer's padding (px-4 / sm:px-8), up to 40rem.
-const PHONE_SIZES = "calc(100vw - 2rem)";
+// Sheet width: viewport minus the page inset (--inset-x, 1rem a side on phones,
+// 3rem from 640px) and the viewer's own padding (px-4 / sm:px-8), up to 40rem.
+const PHONE_SIZES = "calc(100vw - 4rem)";
 const DESKTOP_SIZES =
-  "(min-width: 1024px) 40rem, min(calc(100vw - 4rem), 40rem)";
+  "(min-width: 1024px) 40rem, min(calc(100vw - 10rem), 40rem)";
 
 interface PlaceholderPictureProps {
   image: ShopifyImageData;

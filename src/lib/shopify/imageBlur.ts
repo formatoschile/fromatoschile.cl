@@ -1,6 +1,4 @@
-import { cacheLife, cacheTag } from "next/cache";
-
-import { TAGS } from "@/lib/utils/constants";
+import { cacheLife } from "next/cache";
 
 import { getShopifyImageUrl } from "./imageUrl";
 
@@ -28,38 +26,52 @@ export function toImageDataUrl({
 
 /**
  * A tiny (~24px wide) version of a Shopify image as a `data:` URL, for a
- * blurred backdrop while the real image downloads. Cached for days. Never
- * throws and never takes more than ~1s: null means "render without it".
+ * blurred backdrop while the real image downloads. Never throws and never
+ * takes more than ~1s: null means "render without it".
+ *
+ * Cached for days on success. A failure is cached for minutes only, and that
+ * short lifetime also propagates to whatever prerenders with it, so one CDN
+ * hiccup (e.g. a cold width=24 variant during a parallel build) doesn't leave
+ * the product page without its backdrop for a day. Keyed by the image URL
+ * (it carries `?v=`), so it needs no tag.
  */
-export async function getImageBlurDataUrl(src: string): Promise<string | null> {
+export async function getImageBlurDataUrl({
+  src,
+}: {
+  src: string;
+}): Promise<string | null> {
+  "use cache";
+
+  const dataUrl = await fetchImageBlurDataUrl({ src });
+  if (!dataUrl) {
+    cacheLife("minutes");
+    return null;
+  }
+
+  cacheLife("days");
+  return dataUrl;
+}
+
+async function fetchImageBlurDataUrl({
+  src,
+}: {
+  src: string;
+}): Promise<string | null> {
   try {
-    return await fetchImageBlurDataUrl(src);
+    const response = await fetch(
+      getShopifyImageUrl({ src, width: BLUR_WIDTH_PX }),
+      {
+        headers: { Accept: "image/webp,image/*" },
+        signal: AbortSignal.timeout(BLUR_FETCH_TIMEOUT_MS),
+      }
+    );
+    if (!response.ok) return null;
+
+    return toImageDataUrl({
+      bytes: await response.arrayBuffer(),
+      contentType: response.headers.get("content-type"),
+    });
   } catch {
     return null;
   }
-}
-
-// Throws on failure on purpose: a throw inside `use cache` is not cached, so
-// one CDN hiccup doesn't leave the page without a preview for days.
-async function fetchImageBlurDataUrl(src: string): Promise<string> {
-  "use cache";
-  cacheTag(TAGS.products);
-  cacheLife("days");
-
-  const response = await fetch(
-    getShopifyImageUrl({ src, width: BLUR_WIDTH_PX }),
-    {
-      headers: { Accept: "image/webp,image/*" },
-      signal: AbortSignal.timeout(BLUR_FETCH_TIMEOUT_MS),
-    }
-  );
-  if (!response.ok) throw new Error(`Blur preview HTTP ${response.status}`);
-
-  const dataUrl = toImageDataUrl({
-    bytes: await response.arrayBuffer(),
-    contentType: response.headers.get("content-type"),
-  });
-  if (!dataUrl) throw new Error("Blur preview is not an image");
-
-  return dataUrl;
 }

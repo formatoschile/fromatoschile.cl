@@ -6,12 +6,12 @@ import { notFound } from "next/navigation";
 import { TrackViewItem } from "@/components/Analytics/TrackViewItem";
 import { JsonLd } from "@/components/JsonLd/JsonLd";
 import { PdfViewer } from "@/components/product/PdfViewer/PdfViewer";
+import { PlaceholderBackdrop } from "@/components/product/PdfViewer/PlaceholderBackdrop";
 import { ProductProvider } from "@/components/product/ProductContext";
 import { ProductDescription } from "@/components/product/ProductDescription";
 import { toAnalyticsItem } from "@/lib/analytics";
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from "@/lib/seo/jsonLd";
 import { getProduct, getProducts } from "@/lib/shopify";
-import { getImageBlurDataUrl } from "@/lib/shopify/imageBlur";
 import { HIDDEN_PRODUCT_TAG } from "@/lib/utils/constants";
 import { getProductCategory } from "@/lib/utils/product";
 
@@ -83,9 +83,6 @@ const ProductPage: React.FC<ProductPageProps> = async (props) => {
   if (!product) return notFound();
 
   const category = getProductCategory(product);
-  const blurDataUrl = product.featuredImage
-    ? await getImageBlurDataUrl(product.featuredImage.url)
-    : null;
   const productJsonLd = buildProductJsonLd(product);
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd(
@@ -125,7 +122,13 @@ const ProductPage: React.FC<ProductPageProps> = async (props) => {
                 <PdfViewer
                   url={product.previewPdf.reference.url}
                   placeholderImage={product.featuredImage}
-                  blurDataUrl={blurDataUrl}
+                  backdrop={
+                    product.featuredImage ? (
+                      <Suspense fallback={null}>
+                        <PlaceholderBackdrop image={product.featuredImage} />
+                      </Suspense>
+                    ) : null
+                  }
                 />
               ) : null}
             </div>
