@@ -1,11 +1,15 @@
 "use client";
 
 import { useTransition } from "react";
-import { ScaleIcon } from "@heroicons/react/24/outline";
 
 import { buyNow } from "@/components/cart/actions";
 import { useToast } from "@/components/ui/Toast/ToastContext";
-import { ANALYTICS_EVENTS, CHECKOUT_ROUTES, trackEvent } from "@/lib/analytics";
+import {
+  ANALYTICS_EVENTS,
+  CHECKOUT_ROUTES,
+  loadGtmNow,
+  trackEvent,
+} from "@/lib/analytics";
 import type { AnalyticsLocation } from "@/lib/analytics";
 import { classNames } from "@/lib/utils/classNames";
 
@@ -39,6 +43,8 @@ export const BuyButton: React.FC<BuyButtonProps> = ({
       event: ANALYTICS_EVENTS.checkoutClick,
       labels: { route: CHECKOUT_ROUTES.buyNow, location },
     });
+    // The page is about to leave: start Tag Manager now if it hasn't.
+    loadGtmNow();
     startTransition(async () => {
       // `buyNow` redirects on success (throws internally) and only ever
       // returns a value when checkout creation failed.
@@ -72,7 +78,7 @@ export const BuyButton: React.FC<BuyButtonProps> = ({
       <span className={classNames({ invisible: isPending })}>{children}</span>
       {isPending && (
         <span className="absolute inset-0 flex items-center justify-center">
-          <ScaleIcon className="animate-tilt h-5 w-5" />
+          <span className="h-5 w-5 animate-spin rounded-full border-[1.5px] border-current border-t-transparent" />
         </span>
       )}
     </button>

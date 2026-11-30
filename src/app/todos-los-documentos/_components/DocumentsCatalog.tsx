@@ -147,6 +147,8 @@ export const DocumentsCatalog: React.FC<DocumentsCatalogProps> = ({
                   analyticsItem={restItems[index]}
                   // The featured card takes the first slot.
                   isPriority={index < FIRST_ROW_CARD_COUNT - 1}
+                  // The featured card has no image, so this is the first one.
+                  hasHighFetchPriority={index === 0}
                 />
               ))}
             </div>

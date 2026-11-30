@@ -4,6 +4,7 @@ import {
   ANALYTICS_EVENTS,
   CHECKOUT_ROUTES,
   LOCATIONS,
+  loadGtmNow,
   trackEvent,
 } from "@/lib/analytics";
 
@@ -22,6 +23,8 @@ export const CheckoutForm: React.FC = () => {
       event: ANALYTICS_EVENTS.checkoutClick,
       labels: { route: CHECKOUT_ROUTES.cart, location: LOCATIONS.cart },
     });
+    // Start Tag Manager now if it hasn't: the page is about to leave.
+    loadGtmNow();
     handleCheckoutSubmit(event);
   };
 

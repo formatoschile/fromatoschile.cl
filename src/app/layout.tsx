@@ -65,7 +65,8 @@ const RootLayout: React.FC<RootLayoutProps> = async ({ children }) => {
           /* oxlint-disable-next-line react/no-danger -- constant from our own code, no user input; tested in src/lib/consent/consent.test.ts */
           dangerouslySetInnerHTML={{ __html: CONSENT_BOOTSTRAP_SNIPPET }}
         />
-        {/* Tag Manager, strictly after the consent default. Production only:
+        {/* Tag Manager, strictly after the consent default; it queues its
+            start event now and downloads gtm.js after load + idle. Production only:
             NEXT_PUBLIC_GTM_ID is unset everywhere else. See
             src/lib/analytics/gtm.ts. */}
         {gtmSnippet ? (

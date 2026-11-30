@@ -21,3 +21,4 @@ export { getPageType } from "./pageType";
 export type { PageType } from "./pageType";
 export { trackEvent } from "./trackEvent";
 export type { AnalyticsLabels } from "./trackEvent";
+export { loadGtmNow, waitForGtm } from "./gtmReady";

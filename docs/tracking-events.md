@@ -14,6 +14,42 @@ Vercel Production. Locally and on previews nothing leaves the browser. On
 every page the dataLayer starts with the Consent Mode default
 (`src/lib/consent/consent.ts`), then GTM's `gtm.js`, then the site's events.
 
+### When gtm.js downloads
+
+To keep the first seconds free for content on slow phones, the `gtm.js`
+*download* waits for the first of: the page's `load` event plus an idle moment
+(2s cap), the visitor's first click / keydown (not pointerdown/touchstart: they also
+start a scroll), a `history.pushState` / `replaceState` to a different URL, or the cart/buy-now checkout click. The
+dataLayer itself (consent default, the `gtm.js` start event, every event) is
+unchanged and replayed in order. Because GA4 reads the live URL when gtm.js
+runs, the start event also carries `page_location` and `page_referrer` **as at
+landing** (campaign parameters included).
+
+**Container to-do (not doable from code; steps to check, not verified UI
+instructions):** the first `page_view` should report the landing URL and
+referrer, but *later* page views (enhanced measurement's history-change
+`page_view` on each client-side navigation) must keep the live URL. Setting
+`page_location` / `page_referrer` as fields on the Google tag itself would
+probably apply to all its hits and credit every SPA page view to the landing
+URL, so scope it to the first hit only: e.g. send them from a dedicated
+initial-`page_view` tag fired on the `gtm.js` start event (the one carrying
+those two values), turning the Google tag's automatic first page view off
+(`send_page_view: false`) so the landing page isn't counted twice, while the
+history-change page views stay on with the live URL; or an event-settings variable
+that is only set for that first hit. Until then, a visitor who navigates before
+gtm.js arrives has that first page view credited to the page they were on by
+then, without its UTMs / click IDs. **Verify in Tag Assistant / DebugView:**
+the first hit carries the landing URL (with UTMs / click IDs) and referrer, and
+later SPA page views carry their own URL.
+
+Cart checkout: if gtm.js hasn't run when "Pagar" is pressed, it is injected at
+once and the redirect waits for `fc_checkout_click` to be processed (dataLayer
+`eventCallback`), at most 1s. That flush push is the event `gtm_flush`, named
+so that neither container trigger (`^fc_.*`, the ecommerce events) matches it:
+otherwise it would be forwarded to GA4 as a duplicate event carrying the
+previous event's labels. "Compra" (buy now) starts the download but does
+not wait: the server round trip takes at least as long.
+
 ## What the site does *not* send
 
 `begin_checkout`, `add_payment_info` and `purchase` (Meta: `InitiateCheckout`,

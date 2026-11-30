@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { TrackViewItem } from "@/components/Analytics/TrackViewItem";
 import { JsonLd } from "@/components/JsonLd/JsonLd";
 import { PdfViewer } from "@/components/product/PdfViewer/PdfViewer";
+import { PlaceholderBackdrop } from "@/components/product/PdfViewer/PlaceholderBackdrop";
 import { ProductProvider } from "@/components/product/ProductContext";
 import { ProductDescription } from "@/components/product/ProductDescription";
 import { toAnalyticsItem } from "@/lib/analytics";
@@ -121,6 +122,13 @@ const ProductPage: React.FC<ProductPageProps> = async (props) => {
                 <PdfViewer
                   url={product.previewPdf.reference.url}
                   placeholderImage={product.featuredImage}
+                  backdrop={
+                    product.featuredImage ? (
+                      <Suspense fallback={null}>
+                        <PlaceholderBackdrop image={product.featuredImage} />
+                      </Suspense>
+                    ) : null
+                  }
                 />
               ) : null}
             </div>
