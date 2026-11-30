@@ -7,11 +7,18 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 // documents) are dropped and the page renders blank.
 const PDFJS_WORKER_URL = "/pdfjs/pdf.worker.min.mjs";
 const PDFJS_WASM_URL = "/pdfjs/wasm/";
+// Render at the sheet's on-screen width times the screen density, capped:
+// past 2x the extra pixels aren't visible but cost a lot to draw (a 3x phone
+// at the old fixed scale drew ~18M px, over iOS Safari's canvas limit).
+const MAX_PIXEL_RATIO = 2;
+// Used when the sheet has no measurable width yet.
+const FALLBACK_RENDER_WIDTH_PX = 1200;
 
 interface UsePdfViewerResult {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   currentPage: number;
   numPages: number;
+  /** True until the first page has been drawn on the canvas. */
   isLoading: boolean;
   hasError: boolean;
   goToPreviousPage: () => void;
@@ -54,14 +61,12 @@ export const usePdfViewer = (url: string): UsePdfViewerResult => {
         setNumPages(pdfDocument.numPages);
         setCurrentPage(1);
       } catch (error) {
-        if (!isCancelled) {
-          Sentry.captureException(error, {
-            tags: { component: "PdfViewer", stage: "load" },
-          });
-          setHasError(true);
-        }
-      } finally {
-        if (!isCancelled) setIsLoading(false);
+        if (isCancelled) return;
+        Sentry.captureException(error, {
+          tags: { component: "PdfViewer", stage: "load" },
+        });
+        setHasError(true);
+        setIsLoading(false);
       }
     };
 
@@ -92,9 +97,12 @@ export const usePdfViewer = (url: string): UsePdfViewerResult => {
       const context = canvas.getContext("2d");
       if (!context) return;
 
-      const devicePixelRatio =
-        typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
-      const viewport = page.getViewport({ scale: 2 * devicePixelRatio });
+      const viewport = page.getViewport({
+        scale: getRenderScale({
+          canvas,
+          pageWidth: page.getViewport({ scale: 1 }).width,
+        }),
+      });
 
       canvas.width = viewport.width;
       canvas.height = viewport.height;
@@ -102,6 +110,7 @@ export const usePdfViewer = (url: string): UsePdfViewerResult => {
 
       renderTask = page.render({ canvasContext: context, viewport, canvas });
       await renderTask.promise;
+      if (!isCancelled) setIsLoading(false);
     };
 
     renderPage().catch((error: unknown) => {
@@ -110,6 +119,7 @@ export const usePdfViewer = (url: string): UsePdfViewerResult => {
           tags: { component: "PdfViewer", stage: "render" },
         });
         setHasError(true);
+        setIsLoading(false);
       }
     });
 
@@ -140,3 +150,19 @@ export const usePdfViewer = (url: string): UsePdfViewerResult => {
     goToNextPage,
   };
 };
+
+function getRenderScale({
+  canvas,
+  pageWidth,
+}: {
+  canvas: HTMLCanvasElement;
+  pageWidth: number;
+}): number {
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  // The canvas itself is hidden while loading; its sheet is always laid out.
+  const sheetWidth = canvas.parentElement?.clientWidth ?? 0;
+  const targetWidth =
+    sheetWidth > 0 ? sheetWidth * pixelRatio : FALLBACK_RENDER_WIDTH_PX;
+
+  return targetWidth / pageWidth;
+}
