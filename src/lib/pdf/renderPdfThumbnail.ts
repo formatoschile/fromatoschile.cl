@@ -143,4 +143,13 @@ class NapiCanvasFactory {
     canvasAndContext.canvas = null;
     canvasAndContext.context = null;
   }
+
+  // Required since pdf.js 6.5, which asks the factory for the page canvas'
+  // context. Keep `willReadFrequently` (see the header note on segfaults).
+  getNoAlphaContext(canvas: Canvas): CanvasRenderingContext2D {
+    return canvas.getContext("2d", {
+      alpha: false,
+      willReadFrequently: true,
+    }) as unknown as CanvasRenderingContext2D;
+  }
 }
