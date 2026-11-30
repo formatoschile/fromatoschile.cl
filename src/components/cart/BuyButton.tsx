@@ -1,17 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
-
-import { buyNow } from "@/components/cart/actions";
+import { useBuyNowRedirect } from "@/components/cart/useBuyNowRedirect";
 import { useToast } from "@/components/ui/Toast/ToastContext";
-import {
-  ANALYTICS_EVENTS,
-  CHECKOUT_ROUTES,
-  loadGtmNow,
-  trackEvent,
-} from "@/lib/analytics";
+import { ANALYTICS_EVENTS, CHECKOUT_ROUTES, trackEvent } from "@/lib/analytics";
 import type { AnalyticsLocation } from "@/lib/analytics";
 import { classNames } from "@/lib/utils/classNames";
+
+const CHECKOUT_ERROR_MESSAGE = "No pudimos iniciar el pago, intenta de nuevo";
 
 interface BuyButtonProps {
   variantId: string;
@@ -22,9 +17,10 @@ interface BuyButtonProps {
 }
 
 /**
- * Direct "buy now" button — creates a standalone cart for the given variant and
- * redirects straight to Shopify checkout (no cart step). Stops click propagation
- * so it can sit inside a clickable card without also triggering the card.
+ * Direct "buy now" button: sends the shopper straight to Shopify checkout for
+ * the given variant through a cart permalink (no cart step, no server round
+ * trip). Stops click propagation so it can sit inside a clickable card
+ * without also triggering the card.
  */
 export const BuyButton: React.FC<BuyButtonProps> = ({
   variantId,
@@ -32,7 +28,7 @@ export const BuyButton: React.FC<BuyButtonProps> = ({
   className,
   children = "Compra",
 }) => {
-  const [isPending, startTransition] = useTransition();
+  const { isRedirecting, redirectToCheckout } = useBuyNowRedirect();
   const { showToast } = useToast();
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -43,40 +39,36 @@ export const BuyButton: React.FC<BuyButtonProps> = ({
       event: ANALYTICS_EVENTS.checkoutClick,
       labels: { route: CHECKOUT_ROUTES.buyNow, location },
     });
-    // The page is about to leave: start Tag Manager now if it hasn't.
-    loadGtmNow();
-    startTransition(async () => {
-      // `buyNow` redirects on success (throws internally) and only ever
-      // returns a value when checkout creation failed.
-      const errorMessage = await buyNow(null, variantId);
-      if (errorMessage) {
-        trackEvent({
-          event: ANALYTICS_EVENTS.checkoutError,
-          labels: {
-            route: CHECKOUT_ROUTES.buyNow,
-            location,
-            error_reason: errorMessage,
-          },
-        });
-        showToast({ message: errorMessage, variant: "error" });
-      }
+
+    if (redirectToCheckout(variantId)) return;
+
+    trackEvent({
+      event: ANALYTICS_EVENTS.checkoutError,
+      labels: {
+        route: CHECKOUT_ROUTES.buyNow,
+        location,
+        error_reason: "invalid_variant_id",
+      },
     });
+    showToast({ message: CHECKOUT_ERROR_MESSAGE, variant: "error" });
   };
 
   return (
     <button
       type="button"
       onClick={handleClick}
-      disabled={isPending || !variantId}
-      aria-label={isPending ? "Redirigiendo a pago" : "Comprar ahora"}
-      aria-busy={isPending}
+      disabled={isRedirecting || !variantId}
+      aria-label={isRedirecting ? "Redirigiendo a pago" : "Comprar ahora"}
+      aria-busy={isRedirecting}
       className={classNames(
         "relative cursor-pointer transition-colors disabled:cursor-wait disabled:opacity-60",
         className
       )}
     >
-      <span className={classNames({ invisible: isPending })}>{children}</span>
-      {isPending && (
+      <span className={classNames({ invisible: isRedirecting })}>
+        {children}
+      </span>
+      {isRedirecting && (
         <span className="absolute inset-0 flex items-center justify-center">
           <span className="h-5 w-5 animate-spin rounded-full border-[1.5px] border-current border-t-transparent" />
         </span>

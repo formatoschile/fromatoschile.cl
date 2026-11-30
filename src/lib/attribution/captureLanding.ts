@@ -1,7 +1,9 @@
 import { hasAdvertisingConsent } from "@/lib/consent/consent";
 import { readCookie, writeCookie } from "@/lib/consent/cookies";
 
+import type { CartAttribute } from "./landing";
 import {
+  cartAttributesFromLanding,
   LANDING_COOKIE_NAME,
   LANDING_MAX_AGE_SECONDS,
   landingFromLocation,
@@ -65,6 +67,19 @@ export function captureLanding({ page }: { page: PageSnapshot }): boolean {
     maxAgeSeconds: LANDING_MAX_AGE_SECONDS,
   });
   return true;
+}
+
+/**
+ * The stored campaign as cart attributes, read in the browser, for checkouts
+ * that skip the server (the "buy now" cart permalink). Empty without
+ * advertising consent, the same rule the server actions apply.
+ */
+export function readCampaignAttributes(): CartAttribute[] {
+  if (!hasAdvertisingConsent()) return [];
+
+  return cartAttributesFromLanding({
+    landing: parseLanding(readCookie(LANDING_COOKIE_NAME)),
+  });
 }
 
 function isRevisitNavigation(): boolean {
