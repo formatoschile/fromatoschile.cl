@@ -33,8 +33,9 @@ referrer, but *later* page views (enhanced measurement's history-change
 probably apply to all its hits and credit every SPA page view to the landing
 URL, so scope it to the first hit only: e.g. send them from a dedicated
 initial-`page_view` tag fired on the `gtm.js` start event (the one carrying
-those two values) with the Google tag's automatic first page view and the
-history-change page views left on the live URL, or an event-settings variable
+those two values), turning the Google tag's automatic first page view off
+(`send_page_view: false`) so the landing page isn't counted twice, while the
+history-change page views stay on with the live URL; or an event-settings variable
 that is only set for that first hit. Until then, a visitor who navigates before
 gtm.js arrives has that first page view credited to the page they were on by
 then, without its UTMs / click IDs. **Verify in Tag Assistant / DebugView:**

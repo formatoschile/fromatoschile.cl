@@ -19,7 +19,10 @@ function setWindow(fakeWindow: Record<string, unknown>) {
 describe("GTM_FLUSH_EVENT", () => {
   test("matches no event trigger of the GTM container", () => {
     const container = JSON.parse(
-      readFileSync("docs/gtm/container-v2.json", "utf8")
+      readFileSync(
+        new URL("../../../docs/gtm/container-v2.json", import.meta.url),
+        "utf8"
+      )
     ) as unknown;
     // Every `^...$`-style regex the container's triggers match events with.
     const patterns = [
