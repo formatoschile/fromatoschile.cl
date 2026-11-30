@@ -69,9 +69,18 @@ Analytics; not data sale). Not through Tag Manager — they go straight to
 
 | GA4 event | Shopify event | Sent | Extra fields |
 | --- | --- | --- | --- |
-| `begin_checkout` | `checkout_started` | Once per checkout (Shopify fires it on every entry; deduplicated by checkout token) | — |
+| `begin_checkout` | `checkout_started` | Once per checkout (Shopify fires it on every entry; deduplicated by checkout token) | `checkout_wait_ms`, `checkout_route` (when the site's button sent the shopper; see below) |
 | `add_payment_info` | `payment_info_submitted` | Once per checkout | — |
 | `purchase` | `checkout_completed` | Once per order (deduplicated by checkout token, stable across thank-you page loads) | `transaction_id` (numeric order ID), `tax`, `coupon` |
+
+**Tap-to-checkout wait.** "Compra" and the cart's checkout button add
+`fc_tap` (tap time, epoch ms) and `fc_route` (`buy_now` / `cart`) to the
+checkout URL (`src/lib/analytics/checkoutTiming.ts`). The pixel turns them
+into `checkout_wait_ms` (checkout start minus tap, both on the shopper's
+device) and `checkout_route` on `begin_checkout`. Missing when the checkout
+was reached another way (e.g. the server-action fallback in the cart), or
+the wait is outside 0–2 minutes. Reported in
+[`ga4-reports.md`](./ga4-reports.md#checkout-wait--how-long-does-compra-take).
 
 All three carry `currency`, `value` (total paid, IVA included), `items` in the
 same format as the site's events, the real `page_location` / `page_referrer`

@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { preconnect } from "react-dom";
 
-import { waitForGtm } from "@/lib/analytics";
+import {
+  CHECKOUT_ROUTES,
+  waitForGtm,
+  withCheckoutTiming,
+} from "@/lib/analytics";
 
 import { useCart } from "../CartContext";
 
@@ -54,11 +58,17 @@ export function useCheckoutRedirect(): UseCheckoutRedirectResult {
 
     // Prevents React from running the form's server action.
     event.preventDefault();
+    // Lets the checkout pixel report the tap-to-checkout wait to GA4.
+    const url = withCheckoutTiming({
+      url: checkoutUrl,
+      route: CHECKOUT_ROUTES.cart,
+      tappedAt: Date.now(),
+    });
     setIsRedirecting(true);
     // The funnel click was just pushed; if Tag Manager hasn't arrived yet,
     // give it up to a second to send it before the page goes (it resolves at
     // once when GTM is running or unused, and never blocks longer).
-    void waitForGtm().then(() => window.location.assign(checkoutUrl));
+    void waitForGtm().then(() => window.location.assign(url));
   };
 
   return { isRedirecting, handleCheckoutSubmit };

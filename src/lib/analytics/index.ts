@@ -22,3 +22,8 @@ export type { PageType } from "./pageType";
 export { trackEvent } from "./trackEvent";
 export type { AnalyticsLabels } from "./trackEvent";
 export { loadGtmNow, waitForGtm } from "./gtmReady";
+export {
+  CHECKOUT_ROUTE_PARAM,
+  CHECKOUT_TAP_PARAM,
+  withCheckoutTiming,
+} from "./checkoutTiming";

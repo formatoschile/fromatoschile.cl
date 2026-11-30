@@ -37,6 +37,8 @@ interface Harness {
 interface CheckoutEventOptions {
   token?: string | null;
   orderId?: string | null;
+  /** Extra query string, e.g. "&fc_tap=…&fc_route=…". */
+  query?: string;
 }
 
 interface EventsNamedOptions {
@@ -137,11 +139,12 @@ function runPixel({
 function checkoutEvent({
   token = "tok-1",
   orderId = null,
+  query = "",
 }: CheckoutEventOptions = {}) {
   return {
     context: {
       document: {
-        location: { href: CHECKOUT_URL + "?_r=secret&_s=abc#step" },
+        location: { href: CHECKOUT_URL + "?_r=secret&_s=abc" + query + "#step" },
         referrer: "https://www.formatoschile.cl/product/contrato",
       },
     },
@@ -231,6 +234,62 @@ describe("GA4 checkout pixel", () => {
         },
       ],
     });
+  });
+
+  test("begin_checkout reports the tap-to-checkout wait and route", async () => {
+    const pixel = runPixel({ cookies: COOKIES });
+    const tappedAt = Date.now() - 2500;
+    await pixel.emit(
+      "checkout_started",
+      checkoutEvent({ query: `&fc_tap=${tappedAt}&fc_route=buy_now` })
+    );
+
+    const [[, , params]] = eventsNamed({
+      calls: pixel.calls,
+      name: "begin_checkout",
+    });
+    const { checkout_wait_ms: wait, checkout_route: route } = params as {
+      checkout_wait_ms: number;
+      checkout_route: string;
+    };
+    expect(route).toBe("buy_now");
+    expect(wait).toBeGreaterThanOrEqual(2500);
+    expect(wait).toBeLessThan(3500);
+    // The tap time never reaches GA4 in a URL.
+    expect(JSON.stringify(params)).not.toContain("fc_tap");
+  });
+
+  test("no wait is reported without a plausible tap time", async () => {
+    for (const query of [
+      "",
+      "&fc_tap=abc",
+      `&fc_tap=${Date.now() + 60_000}`,
+      `&fc_tap=${Date.now() - 10 * 60_000}`,
+    ]) {
+      const pixel = runPixel({ cookies: COOKIES });
+      await pixel.emit("checkout_started", checkoutEvent({ query }));
+
+      const [[, , params]] = eventsNamed({
+        calls: pixel.calls,
+        name: "begin_checkout",
+      });
+      expect(params).not.toHaveProperty("checkout_wait_ms");
+      expect(params).not.toHaveProperty("checkout_route");
+    }
+  });
+
+  test("an unknown route is reported as unknown", async () => {
+    const pixel = runPixel({ cookies: COOKIES });
+    await pixel.emit(
+      "checkout_started",
+      checkoutEvent({ query: `&fc_tap=${Date.now()}&fc_route=<script>` })
+    );
+
+    const [[, , params]] = eventsNamed({
+      calls: pixel.calls,
+      name: "begin_checkout",
+    });
+    expect(params).toHaveProperty("checkout_route", "unknown");
   });
 
   test("reads the older GS1 session cookie too", async () => {
