@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { preconnect } from "react-dom";
 
-import { waitForGtm } from "@/lib/analytics";
+import {
+  CHECKOUT_ROUTES,
+  waitForGtm,
+  withCheckoutTiming,
+} from "@/lib/analytics";
 import { readCampaignAttributes } from "@/lib/attribution/captureLanding";
 import { buildCartPermalink } from "@/lib/shopify/cartPermalink";
 import { SHOPIFY_CHECKOUT_ORIGIN } from "@/lib/utils/constants";
@@ -39,12 +43,20 @@ export function useBuyNowRedirect(): UseBuyNowRedirectResult {
   }, []);
 
   const redirectToCheckout = (variantId: string): boolean => {
-    const url = buildCartPermalink({
+    const tappedAt = Date.now();
+    const permalink = buildCartPermalink({
       checkoutOrigin: SHOPIFY_CHECKOUT_ORIGIN,
       variantId,
       attributes: readCampaignAttributes(),
     });
-    if (!url) return false;
+    if (!permalink) return false;
+
+    // Lets the checkout pixel report the tap-to-checkout wait to GA4.
+    const url = withCheckoutTiming({
+      url: permalink,
+      route: CHECKOUT_ROUTES.buyNow,
+      tappedAt,
+    });
 
     setIsRedirecting(true);
     // The funnel click was just pushed. If Tag Manager hasn't arrived yet,

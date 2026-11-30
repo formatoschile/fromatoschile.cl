@@ -48,6 +48,17 @@
  * await, so two copies arriving together cannot both go out, and stored only
  * after gtag has the event, so an interrupted send is retried on next load.
  *
+ * Tap-to-checkout wait: the site's checkout buttons add `fc_tap` (tap time,
+ * epoch ms, device clock) and `fc_route` (buy_now | cart) to the checkout
+ * URL (src/lib/analytics/checkoutTiming.ts). On checkout_started the pixel
+ * sends `checkout_wait_ms` = now − fc_tap, measured on the same device, and
+ * `route` (the same parameter as the site's fc_checkout_click) with
+ * begin_checkout. Only on the first entry (the event is
+ * sent once per checkout), and only when the wait is plausible (0–2 min): a
+ * reopened old link or a changed device clock would otherwise skew it.
+ * GA4: custom metric "Checkout wait" (`checkout_wait_ms`, milliseconds);
+ * `route` is already the "Checkout route" dimension (docs/ga4-reports.md).
+ *
  * The Google & YouTube app, if installed later for Merchant Center, must
  * have its GA4 measurement off, or every purchase counts twice.
  */
@@ -58,6 +69,11 @@ const DEFAULT_CATEGORY = "General";
 const SESSION_COOKIE = "_ga_" + MEASUREMENT_ID.replace(/^G-/, "");
 const SENT_KEY_PREFIX = "fc_ga4_sent:";
 const claimedKeys = new Set();
+// Keep in sync with src/lib/analytics/checkoutTiming.ts.
+const TAP_PARAM = "fc_tap";
+const ROUTE_PARAM = "fc_route";
+const ROUTES = ["buy_now", "cart"];
+const MAX_PLAUSIBLE_WAIT_MS = 2 * 60 * 1000;
 
 const script = document.createElement("script");
 script.setAttribute(
@@ -78,10 +94,13 @@ subscribeToConsentChanges();
 const ready = configure();
 
 analytics.subscribe("checkout_started", function (event) {
+  // Read the clock now, before any await, so the wait ends at checkout start.
+  const timing = checkoutTiming({ event, now: Date.now() });
   send({
     event,
     name: "begin_checkout",
     onceKey: checkoutKey({ event, step: "begin" }),
+    extra: timing,
   });
 });
 
@@ -218,6 +237,33 @@ function discountCodes({ checkout }) {
       return d.title;
     });
   return codes.length ? codes.join(",") : undefined;
+}
+
+/**
+ * `checkout_wait_ms` and `route` from the URL the site sent the
+ * shopper to, or nothing when the URL has no plausible tap time (a checkout
+ * reached another way, an old link reopened, a clock change).
+ */
+function checkoutTiming({ event, now }) {
+  const doc = event.context && event.context.document;
+  let params;
+  try {
+    params = new URL(doc && doc.location && doc.location.href).searchParams;
+  } catch {
+    return undefined;
+  }
+
+  const tappedAt = Number(params.get(TAP_PARAM));
+  const wait = now - tappedAt;
+  if (!tappedAt || !(wait >= 0 && wait <= MAX_PLAUSIBLE_WAIT_MS)) {
+    return undefined;
+  }
+
+  const route = params.get(ROUTE_PARAM);
+  return {
+    checkout_wait_ms: Math.round(wait),
+    route: ROUTES.indexOf(route) >= 0 ? route : "unknown",
+  };
 }
 
 /** checkout_started fires on every entry to checkout: once per checkout. */

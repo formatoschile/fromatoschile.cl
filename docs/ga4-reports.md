@@ -85,6 +85,31 @@ that is only the few who refuse from the footer. Proportions between steps
 hold; totals are an undercount. Shopify's order count, not GA4's, is the
 number of sales.
 
+## Checkout wait — how long does "Compra" take?
+
+How long real shoppers wait from tapping "Compra" (or the cart's checkout
+button) until Shopify's checkout has started, measured on their own device
+by the checkout pixel (`checkout_wait_ms` on `begin_checkout`;
+[`tracking-events.md`](./tracking-events.md#checkout-events-shopify-custom-pixel)).
+
+**Setup** (Admin → Data display → Custom definitions), done 1 December 2026:
+
+- Custom metric **Checkout wait**: scope *Event*, event parameter
+  `checkout_wait_ms`, unit *Milliseconds*.
+- The button is the existing **Checkout route** dimension (parameter
+  `route`), which `begin_checkout` now also carries.
+
+Data exists only from the day the site change went live; custom definitions
+are not retroactive.
+
+**Reading it** (Explore → free form): rows *Device category* and
+*Checkout route*, values *Event count* and *Checkout wait* (average),
+filter *Event name* exactly `begin_checkout`. GA4 offers averages, not
+medians: one shopper who leaves the tab open skews it (the pixel drops
+waits over 2 minutes). Compare week to week: the trend, not the absolute
+number, says whether a change (an app or pixel removed) helped. Medians and
+the slow 10% need the BigQuery export.
+
 ## Audiences (Admin → Audiences)
 
 Remarketing lists for Google Ads (once billing is set up and Ads is linked to
