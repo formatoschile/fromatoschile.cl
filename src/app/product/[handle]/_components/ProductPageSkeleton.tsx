@@ -1,3 +1,4 @@
+import { FakeDocument } from "@/components/product/PdfViewer/FakeDocument";
 import { classNames } from "@/lib/utils/classNames";
 
 import { RelatedProductsSkeleton } from "./RelatedProductsSkeleton";
@@ -19,8 +20,8 @@ export const ProductPageSkeleton: React.FC = () => {
         {/* PDF preview: same mint frame + A4 sheet sizing as PdfViewer */}
         <div className="w-full lg:basis-4/6">
           <div className="bg-primary w-full px-4 pt-8 pb-4 shadow-[inset_0_0_4rem_rgba(12,59,48,0.4)] sm:px-8 sm:pt-16 sm:pb-8">
-            <div className="mx-auto aspect-[210/297] w-[min(100%,40rem)] bg-white shadow-md">
-              <div className="h-full w-full animate-pulse bg-neutral-100" />
+            <div className="relative mx-auto aspect-[210/297] w-[min(100%,40rem)] overflow-hidden bg-white shadow-md">
+              <FakeDocument />
             </div>
           </div>
         </div>

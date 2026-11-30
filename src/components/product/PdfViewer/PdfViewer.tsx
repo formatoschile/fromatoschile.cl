@@ -6,6 +6,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "@heroicons/react/24/outline";
 import { IconButton } from "@/components/ui/IconButton/IconButton";
 import type { Image as ShopifyImageData } from "@/lib/shopify/types";
 
+import { FakeDocument } from "./FakeDocument";
 import { useDeferredStart } from "./hooks/useDeferredStart";
 import { usePdfViewer } from "./hooks/usePdfViewer";
 import { useTrackPreview } from "./hooks/useTrackPreview";
@@ -90,15 +91,14 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
       {/* A4-shaped sheet sized from the column width (capped at 40rem), so it
           reads like a real page and never letterboxes. */}
       <div className="relative mx-auto aspect-[210/297] w-[min(100%,40rem)] overflow-hidden bg-white shadow-md">
+        {/* Bottom to top: fake page, blurred preview, sharp placeholder, canvas. */}
+        {isLoading && <FakeDocument />}
         {isLoading && backdrop}
         {isLoading && placeholderImage && (
           <PlaceholderPicture
             image={placeholderImage}
             alt="Vista previa del documento, página 1"
           />
-        )}
-        {isLoading && !placeholderImage && (
-          <div className="h-full w-full animate-pulse bg-neutral-100" />
         )}
         <canvas
           ref={canvasRef}
