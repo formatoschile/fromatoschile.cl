@@ -25,22 +25,18 @@ unchanged and replayed in order. Because GA4 reads the live URL when gtm.js
 runs, the start event also carries `page_location` and `page_referrer` **as at
 landing** (campaign parameters included).
 
-**Container to-do (not doable from code; steps to check, not verified UI
-instructions):** the first `page_view` should report the landing URL and
-referrer, but *later* page views (enhanced measurement's history-change
-`page_view` on each client-side navigation) must keep the live URL. Setting
-`page_location` / `page_referrer` as fields on the Google tag itself would
-probably apply to all its hits and credit every SPA page view to the landing
-URL, so scope it to the first hit only: e.g. send them from a dedicated
-initial-`page_view` tag fired on the `gtm.js` start event (the one carrying
-those two values), turning the Google tag's automatic first page view off
-(`send_page_view: false`) so the landing page isn't counted twice, while the
-history-change page views stay on with the live URL; or an event-settings variable
-that is only set for that first hit. Until then, a visitor who navigates before
-gtm.js arrives has that first page view credited to the page they were on by
-then, without its UTMs / click IDs. **Verify in Tag Assistant / DebugView:**
-the first hit carries the landing URL (with UTMs / click IDs) and referrer, and
-later SPA page views carry their own URL.
+**Known gap (container change tried 2026-12-01, not adopted):** a visitor who
+navigates client-side before gtm.js arrives has their first `page_view`
+credited to the page they were on by then, without its UTMs / click IDs. The
+landing `page_location` / `page_referrer` pushed with the start event are
+there for a container fix, but the obvious one failed in Tag Assistant: a
+dedicated initial-`page_view` tag on `gtm.js` with those two values worked,
+yet the Google tag kept sending its own automatic `page_view` with
+`send_page_view` set to `false` (as text, and as a boolean from a Custom
+JavaScript variable, which GTM drops from the config table) — so every landing
+counted twice. The draft was abandoned. Don't publish a second page_view tag
+unless the automatic one is proven off in Tag Assistant first (check the
+GA4-side Google tag `GTM-WS55WT3Q` settings, which may be sending it).
 
 Cart checkout: if gtm.js hasn't run when "Pagar" is pressed, it is injected at
 once and the redirect waits for `fc_checkout_click` to be processed (dataLayer
