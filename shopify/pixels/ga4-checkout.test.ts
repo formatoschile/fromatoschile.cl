@@ -248,9 +248,9 @@ describe("GA4 checkout pixel", () => {
       calls: pixel.calls,
       name: "begin_checkout",
     });
-    const { checkout_wait_ms: wait, checkout_route: route } = params as {
+    const { checkout_wait_ms: wait, route } = params as {
       checkout_wait_ms: number;
-      checkout_route: string;
+      route: string;
     };
     expect(route).toBe("buy_now");
     expect(wait).toBeGreaterThanOrEqual(2500);
@@ -274,7 +274,7 @@ describe("GA4 checkout pixel", () => {
         name: "begin_checkout",
       });
       expect(params).not.toHaveProperty("checkout_wait_ms");
-      expect(params).not.toHaveProperty("checkout_route");
+      expect(params).not.toHaveProperty("route");
     }
   });
 
@@ -289,7 +289,7 @@ describe("GA4 checkout pixel", () => {
       calls: pixel.calls,
       name: "begin_checkout",
     });
-    expect(params).toHaveProperty("checkout_route", "unknown");
+    expect(params).toHaveProperty("route", "unknown");
   });
 
   test("reads the older GS1 session cookie too", async () => {

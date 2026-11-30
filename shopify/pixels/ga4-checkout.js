@@ -52,11 +52,12 @@
  * epoch ms, device clock) and `fc_route` (buy_now | cart) to the checkout
  * URL (src/lib/analytics/checkoutTiming.ts). On checkout_started the pixel
  * sends `checkout_wait_ms` = now − fc_tap, measured on the same device, and
- * `checkout_route` with begin_checkout. Only on the first entry (the event is
+ * `route` (the same parameter as the site's fc_checkout_click) with
+ * begin_checkout. Only on the first entry (the event is
  * sent once per checkout), and only when the wait is plausible (0–2 min): a
  * reopened old link or a changed device clock would otherwise skew it.
- * GA4 needs `checkout_wait_ms` registered as a custom metric (milliseconds)
- * and `checkout_route` as a custom dimension (docs/ga4-reports.md).
+ * GA4: custom metric "Checkout wait" (`checkout_wait_ms`, milliseconds);
+ * `route` is already the "Checkout route" dimension (docs/ga4-reports.md).
  *
  * The Google & YouTube app, if installed later for Merchant Center, must
  * have its GA4 measurement off, or every purchase counts twice.
@@ -239,7 +240,7 @@ function discountCodes({ checkout }) {
 }
 
 /**
- * `checkout_wait_ms` and `checkout_route` from the URL the site sent the
+ * `checkout_wait_ms` and `route` from the URL the site sent the
  * shopper to, or nothing when the URL has no plausible tap time (a checkout
  * reached another way, an old link reopened, a clock change).
  */
@@ -261,7 +262,7 @@ function checkoutTiming({ event, now }) {
   const route = params.get(ROUTE_PARAM);
   return {
     checkout_wait_ms: Math.round(wait),
-    checkout_route: ROUTES.indexOf(route) >= 0 ? route : "unknown",
+    route: ROUTES.indexOf(route) >= 0 ? route : "unknown",
   };
 }
 
