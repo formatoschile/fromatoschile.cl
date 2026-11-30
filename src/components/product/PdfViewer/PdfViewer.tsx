@@ -1,30 +1,43 @@
 "use client";
 
+import { useRef } from "react";
 import { ArrowDownIcon, ArrowUpIcon } from "@heroicons/react/24/outline";
 
 import { IconButton } from "@/components/ui/IconButton/IconButton";
-import { ShopifyImage } from "@/components/ui/ShopifyImage/ShopifyImage";
 import type { Image as ShopifyImageData } from "@/lib/shopify/types";
 
-import { usePdfViewer } from "./usePdfViewer";
-import { useTrackPreview } from "./useTrackPreview";
+import { FakeDocument } from "./FakeDocument";
+import { useDeferredStart } from "./hooks/useDeferredStart";
+import { usePdfViewer } from "./hooks/usePdfViewer";
+import { useTrackPreview } from "./hooks/useTrackPreview";
+import { PlaceholderPicture } from "./PlaceholderPicture";
 
 interface PdfViewerProps {
   url: string;
   /** Page-1 image of the same PDF (the product's card thumbnail). */
   placeholderImage?: ShopifyImageData | null;
+  /** Blurred backdrop shown behind the placeholder (see PlaceholderBackdrop). */
+  backdrop?: React.ReactNode;
 }
 
 /**
  * Paginated preview of the watermarked preview PDF, rendered page-by-page
  * with pdf.js. pdf.js, its worker and the PDF take a while to arrive, so
  * `placeholderImage` is shown at once and swapped for the canvas when page 1
- * is drawn.
+ * is drawn. With a placeholder, loading waits until the page is loaded and
+ * idle (so it doesn't compete with the page's own LCP image) or the visitor
+ * touches the viewer; without one, it starts right away.
  */
 export const PdfViewer: React.FC<PdfViewerProps> = ({
   url,
   placeholderImage,
+  backdrop,
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const shouldLoad = useDeferredStart({
+    elementRef: containerRef,
+    isImmediate: !placeholderImage,
+  });
   const {
     canvasRef,
     currentPage,
@@ -33,7 +46,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
     hasError,
     goToPreviousPage,
     goToNextPage,
-  } = usePdfViewer(url);
+  } = usePdfViewer({ url, shouldLoad });
   useTrackPreview({ url, numPages, currentPage });
 
   if (hasError) {
@@ -47,7 +60,10 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   }
 
   return (
-    <div className="bg-primary relative w-full px-4 pt-8 pb-4 shadow-[inset_0_0_4rem_rgba(12,59,48,0.4)] sm:px-8 sm:pt-16 sm:pb-8">
+    <div
+      ref={containerRef}
+      className="bg-primary relative w-full px-4 pt-8 pb-4 shadow-[inset_0_0_4rem_rgba(12,59,48,0.4)] sm:px-8 sm:pt-16 sm:pb-8"
+    >
       {numPages > 1 && (
         <div className="absolute top-4 right-4 z-10 flex flex-col items-center gap-2 sm:top-6 sm:right-6">
           <span className="text-ink text-sm">
@@ -74,21 +90,15 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
 
       {/* A4-shaped sheet sized from the column width (capped at 40rem), so it
           reads like a real page and never letterboxes. */}
-      <div className="mx-auto aspect-[210/297] w-[min(100%,40rem)] overflow-hidden bg-white shadow-md">
+      <div className="relative mx-auto aspect-[210/297] w-[min(100%,40rem)] overflow-hidden bg-white shadow-md">
+        {/* Bottom to top: fake page, blurred preview, sharp placeholder, canvas. */}
+        {isLoading && <FakeDocument />}
+        {isLoading && backdrop}
         {isLoading && placeholderImage && (
-          <ShopifyImage
-            src={placeholderImage.url}
-            width={placeholderImage.width}
-            height={placeholderImage.height}
+          <PlaceholderPicture
+            image={placeholderImage}
             alt="Vista previa del documento, página 1"
-            sizes="(min-width: 1024px) 40rem, 100vw"
-            loading="eager"
-            fetchPriority="high"
-            className="h-full w-full object-contain"
           />
-        )}
-        {isLoading && !placeholderImage && (
-          <div className="h-full w-full animate-pulse bg-neutral-100" />
         )}
         <canvas
           ref={canvasRef}

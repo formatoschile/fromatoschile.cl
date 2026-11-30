@@ -23,3 +23,21 @@ export function getShopifyImageUrl({
 
   return url.toString();
 }
+
+/**
+ * A `srcset` of the same Shopify image at each of `widths` (px), with width
+ * descriptors. The browser picks the smallest candidate that covers
+ * `sizes` x device density, so the largest entry is the cap on what any
+ * screen downloads.
+ */
+export function getShopifySrcSet({
+  src,
+  widths,
+}: {
+  src: string;
+  widths: readonly number[];
+}): string {
+  return widths
+    .map((width) => `${getShopifyImageUrl({ src, width })} ${width}w`)
+    .join(", ");
+}
