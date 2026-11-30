@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { preconnect } from "react-dom";
 
+import { waitForGtm } from "@/lib/analytics";
+
 import { useCart } from "../CartContext";
 
 interface UseCheckoutRedirectResult {
@@ -53,7 +55,10 @@ export function useCheckoutRedirect(): UseCheckoutRedirectResult {
     // Prevents React from running the form's server action.
     event.preventDefault();
     setIsRedirecting(true);
-    window.location.assign(checkoutUrl);
+    // The funnel click was just pushed; if Tag Manager hasn't arrived yet,
+    // give it up to a second to send it before the page goes (it resolves at
+    // once when GTM is running or unused, and never blocks longer).
+    void waitForGtm().then(() => window.location.assign(checkoutUrl));
   };
 
   return { isRedirecting, handleCheckoutSubmit };

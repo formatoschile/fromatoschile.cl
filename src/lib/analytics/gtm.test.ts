@@ -23,6 +23,12 @@ interface FakePage {
   inserted: { src: string; async: boolean }[];
   /** Fires the window `load` event. */
   fireLoad: () => void;
+  /** Fires any window event by name, e.g. `pointerdown`. */
+  fire: (name: string) => void;
+  /** The fake `history.pushState` the page ended up with, and its calls. */
+  pushState: () => void;
+  pushStateCalls: number;
+  window: Record<string, unknown>;
   /** Runs the idle callbacks / timers queued so far. */
   runIdle: () => void;
 }
@@ -45,7 +51,16 @@ function runLayoutScripts(
       },
     },
   };
+  const history = {
+    pushStateCalls: 0,
+    pushState() {
+      history.pushStateCalls += 1;
+    },
+    replaceState() {},
+  };
   const fakeWindow: Record<string, unknown> = {
+    location: { href: "https://www.formatoschile.cl/?utm_source=google" },
+    history,
     addEventListener: (name: string, handler: () => void) => {
       listeners[name] = handler;
     },
@@ -64,6 +79,7 @@ function runLayoutScripts(
     document: {
       cookie: "",
       readyState,
+      referrer: "https://www.google.com/",
       getElementsByTagName: () => [firstScript],
       createElement: () => ({ src: "", async: false }),
     },
@@ -81,6 +97,12 @@ function runLayoutScripts(
     dataLayer: page.dataLayer,
     inserted,
     fireLoad: () => listeners.load?.(),
+    fire: (name) => listeners[name]?.(),
+    pushState: () => (fakeWindow.history as typeof history).pushState(),
+    get pushStateCalls() {
+      return history.pushStateCalls;
+    },
+    window: fakeWindow,
     runIdle: () => {
       for (const task of idleTasks.splice(0)) task();
     },
@@ -98,7 +120,7 @@ describe("buildGtmSnippet", () => {
     expect(page.inserted).toEqual([]);
 
     page.runIdle();
-    expect(page.inserted).toEqual([
+    expect(page.inserted).toMatchObject([
       {
         src: "https://www.googletagmanager.com/gtm.js?id=GTM-WQN2XMW4",
         async: true,
@@ -123,6 +145,48 @@ describe("buildGtmSnippet", () => {
     page.runIdle();
 
     expect(page.inserted).toHaveLength(1);
+  });
+
+  test.each(["pointerdown", "keydown", "touchstart"])(
+    "loads at once on the first %s",
+    (name) => {
+      const page = runLayoutScripts("GTM-WQN2XMW4");
+
+      page.fire(name);
+      page.fire(name);
+
+      expect(page.inserted).toHaveLength(1);
+    }
+  );
+
+  test("loads on the first history navigation, and still calls through", () => {
+    const page = runLayoutScripts("GTM-WQN2XMW4");
+
+    page.pushState();
+    page.pushState();
+
+    expect(page.inserted).toHaveLength(1);
+    expect(page.pushStateCalls).toBe(2);
+  });
+
+  test("injects once however many triggers fire", () => {
+    const page = runLayoutScripts("GTM-WQN2XMW4", { readyState: "complete" });
+
+    page.fire("pointerdown");
+    page.runIdle();
+    (page.window.fcLoadGtm as () => void)();
+
+    expect(page.inserted).toHaveLength(1);
+  });
+
+  test("the start event keeps the landing URL and referrer", () => {
+    const page = runLayoutScripts("GTM-WQN2XMW4");
+
+    expect(page.dataLayer.at(-1)).toMatchObject({
+      event: "gtm.js",
+      page_location: "https://www.formatoschile.cl/?utm_source=google",
+      page_referrer: "https://www.google.com/",
+    });
   });
 
   test("the dataLayer is ready before GTM downloads", () => {
