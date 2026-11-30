@@ -6,6 +6,7 @@ import type { Collection, ProductCard } from "@/lib/shopify/types";
 import { classNames } from "@/lib/utils/classNames";
 
 import { loadMoreDocuments } from "./actions";
+import { FIRST_ROW_CARD_COUNT } from "./constants";
 import { DocumentCard } from "./DocumentCard";
 import { FeaturedCard } from "./FeaturedCard";
 import { useDebouncedSearch } from "./hooks/useDebouncedSearch";
@@ -144,6 +145,8 @@ export const DocumentsCatalog: React.FC<DocumentsCatalogProps> = ({
                   key={product.handle}
                   product={product}
                   analyticsItem={restItems[index]}
+                  // The featured card takes the first slot.
+                  isPriority={index < FIRST_ROW_CARD_COUNT - 1}
                 />
               ))}
             </div>

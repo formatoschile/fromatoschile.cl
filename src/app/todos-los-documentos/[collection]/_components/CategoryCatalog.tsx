@@ -6,6 +6,7 @@ import type { ProductCard } from "@/lib/shopify/types";
 import { classNames } from "@/lib/utils/classNames";
 
 import { loadMoreDocuments } from "../../_components/actions";
+import { FIRST_ROW_CARD_COUNT } from "../../_components/constants";
 import { DocumentCard } from "../../_components/DocumentCard";
 import { useDebouncedSearch } from "../../_components/hooks/useDebouncedSearch";
 import { useLoadMore } from "../../_components/hooks/useLoadMore";
@@ -80,6 +81,7 @@ export const CategoryCatalog: React.FC<CategoryCatalogProps> = ({
                   key={product.handle}
                   product={product}
                   analyticsItem={analyticsItems[index]}
+                  isPriority={index < FIRST_ROW_CARD_COUNT}
                 />
               ))}
             </div>

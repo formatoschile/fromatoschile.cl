@@ -14,11 +14,14 @@ import { DocumentThumbnail } from "./DocumentThumbnail";
 interface DocumentCardProps {
   product: ProductCard;
   analyticsItem: AnalyticsItem;
+  /** First-row card: its thumbnail loads at once instead of lazily. */
+  isPriority?: boolean;
 }
 
 export const DocumentCard: React.FC<DocumentCardProps> = ({
   product,
   analyticsItem,
+  isPriority = false,
 }) => {
   const { category, price } = getProductCardDisplay(product);
 
@@ -38,7 +41,10 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({
           <CategoryPill category={category} />
         </div>
 
-        <DocumentThumbnail image={product.featuredImage} />
+        <DocumentThumbnail
+          image={product.featuredImage}
+          isPriority={isPriority}
+        />
 
         <h3 className="text-ink mt-4 min-h-[3rem] text-base leading-snug">
           {product.title}
