@@ -40,8 +40,9 @@ Set by Shopify, not by our code. Names and categories are Shopify's.
 | `_shopify_marketing` | `checkout.formatoschile.cl` | Shopify's marketing identifiers. HTTP-only                                                                                    | Advertising | 1 year   |
 
 `_shopify_cmp` is on the parent domain, so the site receives it too. The site
-does not read it yet; wiring the Customer Privacy API will (tracking plan,
-phase 3).
+does not read or write it. Writing it from the site was tested on 1 December
+2026 and does not stick: checkout replaces a value it did not mint itself
+(tracking plan, phase 3, "Customer Privacy API: what was tested").
 
 ## Browser storage (not cookies, but covered by the same rules)
 
