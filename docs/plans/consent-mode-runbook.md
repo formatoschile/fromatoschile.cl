@@ -10,7 +10,7 @@ are **three** places that have to agree on the visitor's choice, not one:
 3. **Shopify checkout** (`checkout.formatoschile.cl`) — the F&I app, the Google app or custom pixel, all governed by Shopify's consent cookie.
 
 Adapted from RK's runbook (`../rkabogados.cl/docs/consent-mode-runbook.md`),
-which is live and verified. Status (27 November 2026): **site code live (steps 0), Google tags configured and published (steps 1–3, 5, 8). Meta tags (2b), Shopify (4, 7) still to do.**
+which is live and verified. Status (1 December 2026): **site code live (steps 0), Google tags configured and published (steps 1–3, 5, 8). Meta tags (2b) drafted in `docs/gtm/container-v3.json`, not imported or published; Shopify (4, 7) still to do.**
 Dates in Santiago time.
 
 **Order matters.** Do not publish the container with consent settings before
@@ -75,13 +75,15 @@ correctly, nothing looks wrong.
 
 | Tag | Require additional consent |
 | --- | --- |
-| Meta Pixel – base code | `ad_storage`, `ad_user_data`, `ad_personalization` |
+| Meta Pixel – setup (loader + `init`, sequenced before the others) | `ad_storage`, `ad_user_data`, `ad_personalization` |
+| Meta Pixel – base code + PageView | the same three |
 | Meta Pixel – ViewContent, AddToCart | the same three |
 | Anything else non-Google (Hotjar, Clarity, TikTok…) | per RK's table in its step 2b |
 
 Two more things for the Meta tags:
 
 - **Consent ordering.** The Pixel base code must not fire on the default and then again on the update. Trigger it on the consent-granted state (an "Additional consent" check does this: GTM holds the tag until consent is granted, then fires it once). Verify `fbq('init')` runs exactly once per page in the Network tab.
+  In `container-v3.json` the `init` lives in a setup tag (idempotent: loader and `init` are guarded, so a second run does nothing), and every Meta tag, setup included, carries the three consents and the non-production exception. PageView fires on All Pages and on History change, with a guard on the current **pathname**, so the same path is never counted twice — query-only changes (search, filters, `?Opcion=`) and `#` anchors send no PageView — including when both were held for consent and released together.
 - **Session recording tools** would capture checkout-adjacent behaviour and anything typed on `/contacto`. Not planned; if ever proposed, it is the client's call before it is ours.
 
 Every new vendor moves three things together (RK step 2b): the tag's consent
@@ -116,6 +118,10 @@ Tag Assistant, fresh incognito profile, **production build** (`next build && nex
 - **Accept all** → a consent update granting the four mutable types; the Meta base tag fires **once**, after the update.
 - **Reject all**, fresh profile → Google tags still **fire, restricted**; the outgoing request carries `gcs=G100` (ad, analytics both denied). Meta tags **do not fire at all**. If a Google tag shows as blocked with no request, someone set "additional consent" on it — step 2.
 - **Partial** (analytics yes, advertising no) → `gcs=G101`; Meta does not fire.
+
+**Held events are released together (check in Preview, once the Meta tags are live).** A tag waiting for "additional consent" fires as soon as consent is granted, for every event that was held. So: **reject** → browse to a product (`view_item`) and add to cart → **accept** from the footer → the held ViewContent and AddToCart go out **at once**, stamped with the time of the acceptance, not of the visit; the PageView is sent once, for the current pathname only. Record in the version note or here: whether Tag Assistant shows the held tags firing on the consent update, how many Meta requests the Network tab shows right after accepting, and whether the client is comfortable with events from before the choice being sent after it (they were generated while consent was refused; if not, the fix is a trigger condition that only lets view_item / add_to_cart fire while consent is already granted, at the cost of losing them).
+
+Also in Preview, with the Network tab filtered on `facebook`: on **reject** in a fresh profile, no request to `facebook.com/tr` on any navigation, and `window.fbq` is undefined (the setup tag never ran, so there is nothing to revoke). Then **accept**, browse, and **reject from the footer**: from that moment no request to `facebook.com/tr` on any navigation (the setup tag turned off the Pixel's own history tracking, and `updateConsent` called `fbq('consent','revoke')`), and `_fbp` / `_fbc` are gone.
 
 ## 6. Cookies, per choice
 

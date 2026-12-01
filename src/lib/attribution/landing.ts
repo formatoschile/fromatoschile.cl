@@ -246,7 +246,38 @@ function cleanValue(
   return Array.from(stripped).slice(0, cap).join("");
 }
 
-/** The landing with every value cut to `cap` code points. */
+/** Ad click IDs: only useful whole, so never shortened when they are well-formed. */
+const CLICK_ID_PARAMS: ReadonlySet<CampaignParam> = new Set([
+  "gclid",
+  "gbraid",
+  "wbraid",
+  "fbclid",
+]);
+
+/** The character set real Google and Meta click IDs use. */
+const CLICK_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * Whether a value is a well-formed click ID, kept at its captured length (at
+ * most 255 ASCII characters each, so the four together stay far below the
+ * cookie limit). A cut `fbclid` would make the Meta Pixel's `_fbc`, which the
+ * container rebuilds from this cookie, point at a click that never happened.
+ */
+function isIntactClickId({
+  name,
+  value,
+}: {
+  name: CampaignParam;
+  value: string;
+}): boolean {
+  return (
+    CLICK_ID_PARAMS.has(name) &&
+    value.length <= MAX_VALUE_LENGTH &&
+    CLICK_ID_PATTERN.test(value)
+  );
+}
+
+/** The landing with every value cut to `cap` code points, click IDs excepted. */
 function capLanding({
   landing,
   cap,
@@ -256,7 +287,11 @@ function capLanding({
 }): LandingContext {
   const params: LandingContext["params"] = {};
   for (const name of CAMPAIGN_PARAMS) {
-    const value = cleanValue(landing.params[name], cap);
+    const raw = landing.params[name];
+    const value =
+      raw !== undefined && isIntactClickId({ name, value: raw })
+        ? raw
+        : cleanValue(raw, cap);
     if (value) params[name] = value;
   }
   const referrer = cleanValue(landing.referrer, cap);

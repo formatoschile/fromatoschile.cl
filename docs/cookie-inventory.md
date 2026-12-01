@@ -22,6 +22,8 @@ The GTM container then held GA4 only: no Google Ads, no Meta Pixel.
 | `fc_landing`     | `www.formatoschile.cl` | Site (browser)        | First landing page, referrer and campaign parameters, attached to the order as `_landing`/`_utm_*` attributes. Only with advertising consent; deleted on refusal | Advertising | 30 days                                              |
 | `_ga`            | `.formatoschile.cl`    | Google Analytics 4    | Distinguishes visitors (client ID)                                                                                                                               | Analytics   | 2 years (Chrome caps it at 400 days)                 |
 | `_ga_JTP6VGESGM` | `.formatoschile.cl`    | Google Analytics 4    | Current session for property G-JTP6VGESGM                                                                                                                        | Analytics   | 2 years (Chrome: 400 days)                           |
+| `_fbp`           | `.formatoschile.cl`    | Meta Pixel            | Browser ID Meta uses to recognise the visitor across visits. **Not set yet**: the tag is drafted in `container-v3.json`, not published. Only with advertising consent | Advertising | 90 days                                              |
+| `_fbc`           | `.formatoschile.cl`    | Meta Pixel            | Click ID from a `?fbclid=` landing. **Not set yet** (same). Only on arrival from a Meta ad, with advertising consent                                             | Advertising | 90 days                                              |
 
 `_ga` and `_ga_JTP6VGESGM` are written on the parent domain, so checkout
 (a subdomain) can read them. That is how the checkout pixel joins the
@@ -57,8 +59,8 @@ does not read or write it. Writing it from the site was tested on 1 December
 
 - **Google Ads** (after billing is set up): `_gcl_au`, and `_gcl_aw`/`_gcl_dc`
   after an ad click. Advertising; the site already deletes `_gcl_*` on refusal.
-- **Meta Pixel** (once installed): `_fbp`, and `_fbc` after an ad click.
-  Advertising; already deleted on refusal.
+- **Meta Pixel** (once published): `_fbp`, and `_fbc` after an ad click.
+  Advertising; already deleted on refusal. Rows already listed above; remove the "not set yet" notes and re-check after publishing.
 - **Thank-you page and a completed order:** not observed (no order placed in
   this check). Re-check during the next test order.
 - **Payment pages** (Mercado Pago): its own cookies on its own domain, covered

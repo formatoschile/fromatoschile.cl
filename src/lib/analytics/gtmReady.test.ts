@@ -20,7 +20,7 @@ describe("GTM_FLUSH_EVENT", () => {
   test("matches no event trigger of the GTM container", () => {
     const container = JSON.parse(
       readFileSync(
-        new URL("../../../docs/gtm/container-v2.json", import.meta.url),
+        new URL("../../../docs/gtm/container-v3.json", import.meta.url),
         "utf8"
       )
     ) as unknown;
