@@ -10,7 +10,7 @@ are **three** places that have to agree on the visitor's choice, not one:
 3. **Shopify checkout** (`checkout.formatoschile.cl`) — the F&I app, the Google app or custom pixel, all governed by Shopify's consent cookie.
 
 Adapted from RK's runbook (`../rkabogados.cl/docs/consent-mode-runbook.md`),
-which is live and verified. Status (27 November 2026): **site code live (steps 0), Google tags configured and published (steps 1–3, 5, 8). Meta tags (2b), Shopify (4, 7) still to do.**
+which is live and verified. Status (27 November 2026): **site code live (steps 0), Google tags configured and published (steps 1–3, 5, 8). Meta tags (2b) drafted in `docs/gtm/container-v3.json`, not imported or published; Shopify (4, 7) still to do.**
 Dates in Santiago time.
 
 **Order matters.** Do not publish the container with consent settings before
@@ -75,13 +75,15 @@ correctly, nothing looks wrong.
 
 | Tag | Require additional consent |
 | --- | --- |
-| Meta Pixel – base code | `ad_storage`, `ad_user_data`, `ad_personalization` |
+| Meta Pixel – setup (loader + `init`, sequenced before the others) | `ad_storage`, `ad_user_data`, `ad_personalization` |
+| Meta Pixel – base code + PageView | the same three |
 | Meta Pixel – ViewContent, AddToCart | the same three |
 | Anything else non-Google (Hotjar, Clarity, TikTok…) | per RK's table in its step 2b |
 
 Two more things for the Meta tags:
 
 - **Consent ordering.** The Pixel base code must not fire on the default and then again on the update. Trigger it on the consent-granted state (an "Additional consent" check does this: GTM holds the tag until consent is granted, then fires it once). Verify `fbq('init')` runs exactly once per page in the Network tab.
+  In `container-v3.json` the `init` lives in a setup tag (idempotent: loader and `init` are guarded, so a second run does nothing), and every Meta tag, setup included, carries the three consents and the non-production exception. PageView fires on All Pages and on History change, with a guard on the current URL so the same URL is never counted twice (including when both were held for consent and released together).
 - **Session recording tools** would capture checkout-adjacent behaviour and anything typed on `/contacto`. Not planned; if ever proposed, it is the client's call before it is ours.
 
 Every new vendor moves three things together (RK step 2b): the tag's consent

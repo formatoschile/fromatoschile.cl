@@ -200,6 +200,8 @@ Each item, built only by `toAnalyticsItem` / `cartItemToAnalyticsItem`:
 | `fc_search` | Results for a new search term rendered (catalog or category). Not repeated for the same term | `search_term`, `search_results` | `useTrackSearch` |
 | `fc_contact_click` | The `mailto:` link on `/contacto` | `location: contact_page` | `ContactEmailLink` |
 
+Meta tags in the container (`docs/gtm/container-v3.json`, drafted, not yet published): `PageView` on every page and every client-side URL change (not pushed by the site: the tag fires on All Pages and History change), `ViewContent` on `view_item`, `AddToCart` on `add_to_cart`. Parameters, read from the same `ecommerce` object: `content_ids` (`items[].item_id` as strings, numeric variant IDs), `content_type: product`, `contents [{id, quantity}]`, `value`, `currency` (CLP), plus `content_name` (`item_name`) on `ViewContent`. No `eventID`: there is no server-side Conversions API from the site, so there is nothing to deduplicate against. All gated on `ad_storage`, `ad_user_data` and `ad_personalization`.
+
 `fc_checkout_click` is **never** forwarded to Meta: Shopify sends the real
 `InitiateCheckout` when checkout loads.
 
@@ -208,7 +210,7 @@ Each item, built only by `toAnalyticsItem` / `cartItemToAnalyticsItem`:
 - A failure of the cart's own checkout redirect (`redirectToCheckout` throwing) is not reported as `fc_checkout_error`; it goes to Sentry and the error page.
 - `view_item_list` for the home rail and related products fires when they render, not when scrolled into view.
 - Coming back to a page (Back button, or a link to a page visited moments ago) counts as a new view: `view_item`, `view_item_list` and the preview events fire again, as GA4's `page_view` does. In development, React Strict Mode makes these fire twice on first load; production builds do not.
-- Page views are not pushed by the site: GA4's enhanced measurement records them on history changes (tracking plan, phase 1).
+- Page views are not pushed by the site: GA4's enhanced measurement records them on history changes (tracking plan, phase 1), and the Meta PageView tag fires on a History change trigger.
 
 ## Checking it
 
