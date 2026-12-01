@@ -19,8 +19,8 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 // Google's CSP guide for Tag Manager + GA4, its Tag Assistant preview mode,
 // and the Google signals hosts (signals is on). A refused script looks, from
 // GTM, exactly like a fired one — check the browser console for violations
-// after any change. Never widen to `*` or `https:`. Meta and Google Ads join
-// when they are used.
+// after any change. Never widen to `*` or `https:`. Meta Pixel hosts are in
+// (loaded from GTM); Google Ads joins when it is used.
 //
 // No 'unsafe-eval', deliberately: GTM evaluates Custom JavaScript variables
 // with eval, so the container must not use any — they would silently come
@@ -50,6 +50,7 @@ const CSP_DIRECTIVES: Record<string, string[]> = {
     "'wasm-unsafe-eval'",
     'https://*.googletagmanager.com', // GTM container + Google tag (gtag.js)
     'https://tagmanager.google.com', // Tag Assistant preview
+    'https://connect.facebook.net', // Meta Pixel (fbevents.js)
   ],
   // Workers from blob: URLs — Sentry Replay's compression worker. Without
   // this directive workers fall back to script-src, which refuses blob:.
@@ -70,6 +71,7 @@ const CSP_DIRECTIVES: Record<string, string[]> = {
     'https://ssl.gstatic.com', // Tag Assistant preview
     'https://www.gstatic.com', // Tag Assistant preview
     ...GOOGLE_SIGNALS_HOSTS, // Google signals
+    'https://www.facebook.com', // Meta Pixel /tr image beacon fallback
   ],
   'font-src': [
     "'self'",
@@ -84,6 +86,8 @@ const CSP_DIRECTIVES: Record<string, string[]> = {
     'https://*.analytics.google.com', // GA4 collect (regional endpoints)
     'https://*.googletagmanager.com', // Google tag
     ...GOOGLE_SIGNALS_HOSTS, // Google signals
+    'https://www.facebook.com', // Meta Pixel /tr beacons
+    'https://connect.facebook.net', // Meta Pixel config fetch
   ],
   'object-src': ["'none'"],
   'base-uri': ["'self'"],
