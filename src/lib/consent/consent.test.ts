@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 
 import {
   buildConsentBootstrapSnippet,
@@ -8,6 +8,7 @@ import {
   CONSENT_REQUIRED,
   consentStateFrom,
   type ConsentChoices,
+  updateConsent,
   isStandingRecord,
   parseConsentRecord,
   readStoredChoices,
@@ -574,4 +575,40 @@ describe("isStandingRecord", () => {
       }
     }
   );
+});
+
+describe("updateConsent and the Meta Pixel", () => {
+  const realWindow = globalThis.window;
+
+  afterEach(() => {
+    Object.assign(globalThis, { window: realWindow });
+  });
+
+  test("grants the Pixel when advertising is accepted", () => {
+    const fbq = mock();
+    Object.assign(globalThis, { window: { dataLayer: [], fbq } });
+
+    updateConsent({ analytics: false, advertising: true });
+
+    expect(fbq).toHaveBeenCalledWith("consent", "grant");
+  });
+
+  test("revokes the Pixel when advertising is refused", () => {
+    const fbq = mock();
+    Object.assign(globalThis, { window: { dataLayer: [], fbq } });
+
+    updateConsent({ analytics: true, advertising: false });
+
+    expect(fbq).toHaveBeenCalledWith("consent", "revoke");
+  });
+
+  test("does nothing, and does not throw, while the Pixel is not loaded", () => {
+    const stubWindow = { dataLayer: [] as unknown[] };
+    Object.assign(globalThis, { window: stubWindow });
+
+    expect(() =>
+      updateConsent({ analytics: true, advertising: true })
+    ).not.toThrow();
+    expect(stubWindow.dataLayer).toHaveLength(1);
+  });
 });

@@ -10,7 +10,7 @@ are **three** places that have to agree on the visitor's choice, not one:
 3. **Shopify checkout** (`checkout.formatoschile.cl`) — the F&I app, the Google app or custom pixel, all governed by Shopify's consent cookie.
 
 Adapted from RK's runbook (`../rkabogados.cl/docs/consent-mode-runbook.md`),
-which is live and verified. Status (27 November 2026): **site code live (steps 0), Google tags configured and published (steps 1–3, 5, 8). Meta tags (2b) drafted in `docs/gtm/container-v3.json`, not imported or published; Shopify (4, 7) still to do.**
+which is live and verified. Status (1 December 2026): **site code live (steps 0), Google tags configured and published (steps 1–3, 5, 8). Meta tags (2b) drafted in `docs/gtm/container-v3.json`, not imported or published; Shopify (4, 7) still to do.**
 Dates in Santiago time.
 
 **Order matters.** Do not publish the container with consent settings before
@@ -118,6 +118,10 @@ Tag Assistant, fresh incognito profile, **production build** (`next build && nex
 - **Accept all** → a consent update granting the four mutable types; the Meta base tag fires **once**, after the update.
 - **Reject all**, fresh profile → Google tags still **fire, restricted**; the outgoing request carries `gcs=G100` (ad, analytics both denied). Meta tags **do not fire at all**. If a Google tag shows as blocked with no request, someone set "additional consent" on it — step 2.
 - **Partial** (analytics yes, advertising no) → `gcs=G101`; Meta does not fire.
+
+**Held events are released together (check in Preview, once the Meta tags are live).** A tag waiting for "additional consent" fires as soon as consent is granted, for every event that was held. So: **reject** → browse to a product (`view_item`) and add to cart → **accept** from the footer → the held ViewContent and AddToCart go out **at once**, stamped with the time of the acceptance, not of the visit; the PageView is sent once, for the current pathname only. Record in the version note or here: whether Tag Assistant shows the held tags firing on the consent update, how many Meta requests the Network tab shows right after accepting, and whether the client is comfortable with events from before the choice being sent after it (they were generated while consent was refused; if not, the fix is a trigger condition that only lets view_item / add_to_cart fire while consent is already granted, at the cost of losing them).
+
+Also in Preview, with the Network tab filtered on `facebook`: on **reject**, no request to `facebook.com/tr` on any navigation (the setup tag turns off the Pixel's own history tracking, so a client-side navigation must not send anything), and `fbq('consent','revoke')` has been called (`fbq.getState` or the console).
 
 ## 6. Cookies, per choice
 

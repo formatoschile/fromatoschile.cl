@@ -301,7 +301,7 @@
           {
             "type": "TEMPLATE",
             "key": "html",
-            "value": "<script>\n!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');\nif(!window.fcMetaPixelInit){window.fcMetaPixelInit=true;fbq('init','{{Meta Pixel ID}}');}\n</script>"
+            "value": "<script>\n!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');\nif(!window.fcMetaPixelInit){\n  window.fcMetaPixelInit=true;\n  fbq.disablePushState=true;\n  fbq('set','autoConfig',false,'{{Meta Pixel ID}}');\n  (function(){\n    if(/(?:^|; )_fbc=/.test(document.cookie))return;\n    var url='';\n    var dl=window.dataLayer||[];\n    for(var i=0;i<dl.length;i++){\n      if(dl[i]&&dl[i].event==='gtm.js'&&dl[i].page_location){url=String(dl[i].page_location);break;}\n    }\n    var id=(url.match(/[?&]fbclid=([^&#]+)/)||[])[1];\n    if(!id){\n      var m=document.cookie.match(/(?:^|; )fc_landing=([^;]*)/);\n      try{id=m&&JSON.parse(decodeURIComponent(m[1])).params.fbclid;}catch(e){}\n    }\n    if(!id)return;\n    document.cookie='_fbc=fb.1.'+Date.now()+'.'+id+'; domain=.formatoschile.cl; path=/; max-age=7776000; SameSite=Lax; Secure';\n  })();\n  fbq('init','{{Meta Pixel ID}}');\n}\n</script>"
           },
           {
             "type": "BOOLEAN",
@@ -344,7 +344,7 @@
           {
             "type": "TEMPLATE",
             "key": "html",
-            "value": "<script>\n(function(){\n  var href=window.location.href;\n  if(window.fcMetaLastPageView===href)return;\n  window.fcMetaLastPageView=href;\n  fbq('track','PageView');\n})();\n</script>"
+            "value": "<script>\n(function(){\n  var path=window.location.pathname;\n  if(window.fcMetaLastPageViewPath===path)return;\n  window.fcMetaLastPageViewPath=path;\n  fbq('track','PageView');\n})();\n</script>"
           },
           {
             "type": "BOOLEAN",
@@ -397,7 +397,7 @@
           {
             "type": "TEMPLATE",
             "key": "html",
-            "value": "<script>\n(function(){\n  var items=({{DLV - ecommerce.items}})||[];\n  if(!items.length)return;\n  var sum=0;\n  var contents=items.map(function(i){\n    var q=Number(i.quantity)||1;\n    sum+=(Number(i.price)||0)*q;\n    return {id:String(i.item_id),quantity:q};\n  });\n  var value=Number({{DLV - ecommerce.value}});\n  var data={\n    content_ids:contents.map(function(c){return c.id;}),\n    content_type:'product',\n    contents:contents,\n    value:isFinite(value)?value:sum,\n    currency:({{DLV - ecommerce.currency}})||'CLP'\n  };\n  if(items[0].item_name)data.content_name=String(items[0].item_name);\n  fbq('track','ViewContent',data);\n})();\n</script>"
+            "value": "<script>\n(function(){\n  var items=({{DLV - ecommerce.items}})||[];\n  if(!items.length)return;\n  var sum=0;\n  var contents=items.map(function(i){\n    var q=Number(i.quantity)||1;\n    sum+=(Number(i.price)||0)*q;\n    return {id:String(i.item_id),quantity:q};\n  });\n  var raw={{DLV - ecommerce.value}};\n  var value=raw!=null&&isFinite(Number(raw))?Number(raw):sum;\n  var data={\n    content_ids:contents.map(function(c){return c.id;}),\n    content_type:'product',\n    contents:contents,\n    value:value,\n    currency:({{DLV - ecommerce.currency}})||'CLP'\n  };\n  if(items[0].item_name)data.content_name=String(items[0].item_name);\n  fbq('track','ViewContent',data);\n})();\n</script>"
           },
           {
             "type": "BOOLEAN",
@@ -449,7 +449,7 @@
           {
             "type": "TEMPLATE",
             "key": "html",
-            "value": "<script>\n(function(){\n  var items=({{DLV - ecommerce.items}})||[];\n  if(!items.length)return;\n  var sum=0;\n  var contents=items.map(function(i){\n    var q=Number(i.quantity)||1;\n    sum+=(Number(i.price)||0)*q;\n    return {id:String(i.item_id),quantity:q};\n  });\n  var value=Number({{DLV - ecommerce.value}});\n  var data={\n    content_ids:contents.map(function(c){return c.id;}),\n    content_type:'product',\n    contents:contents,\n    value:isFinite(value)?value:sum,\n    currency:({{DLV - ecommerce.currency}})||'CLP'\n  };\n  fbq('track','AddToCart',data);\n})();\n</script>"
+            "value": "<script>\n(function(){\n  var items=({{DLV - ecommerce.items}})||[];\n  if(!items.length)return;\n  var sum=0;\n  var contents=items.map(function(i){\n    var q=Number(i.quantity)||1;\n    sum+=(Number(i.price)||0)*q;\n    return {id:String(i.item_id),quantity:q};\n  });\n  var raw={{DLV - ecommerce.value}};\n  var value=raw!=null&&isFinite(Number(raw))?Number(raw):sum;\n  var data={\n    content_ids:contents.map(function(c){return c.id;}),\n    content_type:'product',\n    contents:contents,\n    value:value,\n    currency:({{DLV - ecommerce.currency}})||'CLP'\n  };\n  fbq('track','AddToCart',data);\n})();\n</script>"
           },
           {
             "type": "BOOLEAN",
@@ -639,30 +639,8 @@
         "accountId": "6408506697",
         "containerId": "289081799",
         "triggerId": "8",
-        "name": "History change - URL changed",
-        "type": "HISTORY_CHANGE",
-        "filter": [
-          {
-            "type": "EQUALS",
-            "parameter": [
-              {
-                "type": "TEMPLATE",
-                "key": "arg0",
-                "value": "{{DLV - gtm.newUrl}}"
-              },
-              {
-                "type": "TEMPLATE",
-                "key": "arg1",
-                "value": "{{DLV - gtm.oldUrl}}"
-              },
-              {
-                "type": "BOOLEAN",
-                "key": "negate",
-                "value": "true"
-              }
-            ]
-          }
-        ]
+        "name": "History change",
+        "type": "HISTORY_CHANGE"
       }
     ],
     "variable": [
@@ -941,54 +919,6 @@
             "type": "TEMPLATE",
             "key": "name",
             "value": "ecommerce.currency"
-          }
-        ]
-      },
-      {
-        "accountId": "6408506697",
-        "containerId": "289081799",
-        "variableId": "22",
-        "name": "DLV - gtm.oldUrl",
-        "type": "v",
-        "parameter": [
-          {
-            "type": "INTEGER",
-            "key": "dataLayerVersion",
-            "value": "2"
-          },
-          {
-            "type": "BOOLEAN",
-            "key": "setDefaultValue",
-            "value": "false"
-          },
-          {
-            "type": "TEMPLATE",
-            "key": "name",
-            "value": "gtm.oldUrl"
-          }
-        ]
-      },
-      {
-        "accountId": "6408506697",
-        "containerId": "289081799",
-        "variableId": "23",
-        "name": "DLV - gtm.newUrl",
-        "type": "v",
-        "parameter": [
-          {
-            "type": "INTEGER",
-            "key": "dataLayerVersion",
-            "value": "2"
-          },
-          {
-            "type": "BOOLEAN",
-            "key": "setDefaultValue",
-            "value": "false"
-          },
-          {
-            "type": "TEMPLATE",
-            "key": "name",
-            "value": "gtm.newUrl"
           }
         ]
       }
