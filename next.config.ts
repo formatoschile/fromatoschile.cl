@@ -50,7 +50,7 @@ const CSP_DIRECTIVES: Record<string, string[]> = {
     "'wasm-unsafe-eval'",
     'https://*.googletagmanager.com', // GTM container + Google tag (gtag.js)
     'https://tagmanager.google.com', // Tag Assistant preview
-    'https://connect.facebook.net', // Meta Pixel (fbevents.js)
+    'https://connect.facebook.net', // Meta Pixel (fbevents.js + per-pixel config script)
   ],
   // Workers from blob: URLs — Sentry Replay's compression worker. Without
   // this directive workers fall back to script-src, which refuses blob:.
@@ -71,7 +71,7 @@ const CSP_DIRECTIVES: Record<string, string[]> = {
     'https://ssl.gstatic.com', // Tag Assistant preview
     'https://www.gstatic.com', // Tag Assistant preview
     ...GOOGLE_SIGNALS_HOSTS, // Google signals
-    'https://www.facebook.com', // Meta Pixel /tr image beacon fallback
+    'https://www.facebook.com', // Meta Pixel /tr image beacons
   ],
   'font-src': [
     "'self'",
@@ -87,7 +87,7 @@ const CSP_DIRECTIVES: Record<string, string[]> = {
     'https://*.googletagmanager.com', // Google tag
     ...GOOGLE_SIGNALS_HOSTS, // Google signals
     'https://www.facebook.com', // Meta Pixel /tr beacons
-    'https://connect.facebook.net', // Meta Pixel config fetch
+    'https://connect.facebook.net', // Meta Pixel, in case fbevents fetches its config instead of injecting a script
   ],
   'object-src': ["'none'"],
   'base-uri': ["'self'"],
