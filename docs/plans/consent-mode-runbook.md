@@ -99,19 +99,11 @@ triggered by `begin_checkout`, `purchase` or anything named `InitiateCheckout` /
 
 Checkout runs on `checkout.formatoschile.cl`, where none of our code runs.
 Shopify's pixels there (F&I app, Google app or custom pixel) obey **Shopify's**
-consent state, read from its own cookie (`_tracking_consent`). If the site never
+consent state, read from its own cookies (`_shopify_cmp` on `.formatoschile.cl`, tied to the HTTP-only `_shopify_essential` on `checkout`). If the site never
 sets it, checkout falls back to whatever Shopify's region default is — which
 may track a visitor who just declined on the site, or block one who accepted.
 
-1. **Site side (code):** on first load and on every choice, call the Customer Privacy API's `setTrackingConsent` for a headless storefront, passing the storefront root domain, the checkout root domain and the Storefront access token, mapping our categories:
-
-   | Our category | Shopify consent |
-   | --- | --- |
-   | Analytics | `analytics` |
-   | Advertising | `marketing` (and `sale_of_data` follows marketing) |
-   | Necessary | always on — Shopify's "preferences" maps here |
-
-   Both domains share `formatoschile.cl`, which is what lets the cookie written from `www` be read on `checkout`. **Check Shopify's current headless consent documentation before building** — the call's name and parameters have changed before; this runbook names the mechanism, not the signature.
+1. **Site side (code): deferred, 1 December 2026.** Calling the Customer Privacy API from `www` does not reliably reach checkout: a consent cookie minted outside checkout is discarded when the visitor already has a checkout session. Tests, options and the category mapping to keep (Analytics → `analytics`; Advertising → `marketing` and `sale_of_data`; Necessary → `preferences`, always on) are in the tracking plan, phase 3, "Customer Privacy API: what was tested". Until it is resolved, an opt-out on the site does not reach checkout's pixels. That is acceptable while the banner is off; it must be closed before 15 October 2027.
 2. **Shopify admin → Settings → Customer privacy:** make the checkout's own behaviour consistent with the site's — region set to cover Chile, and the checkout must not show a second banner that contradicts the one the visitor already answered. Record what was set and the date.
 3. **Customer events:** for a custom pixel (if phase 4 chooses one), set its permission to require **Marketing** and **Analytics**. App pixels (F&I, Google) declare their own; read them on the Customer events page and record them here.
 

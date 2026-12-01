@@ -398,6 +398,26 @@ time), not whenever a deploy lands that day. Tell the client in advance so the
 drop in reported conversions is expected, not alarming, and record 15 October
 2027 as the reporting baseline.
 
+### Customer Privacy API: what was tested — 1 December 2026
+
+Investigated before building; nothing was built. Sources: `@shopify/hydrogen`
+2026.10.3 (`dist/core/shopify-scripts`, its bundled `hydrogen-analytics` and
+`hydrogen-request-handlers` skills), Shopify's
+`consent-tracking-api/v0.2/consent-tracking-api.js`, and live tests on
+production and on a real checkout (cart permalink, no order placed).
+
+- **The call underneath.** Shopify's script sends a `consentManagement { cookies(visitorConsent: {...}) { trackingConsentCookie cookieDomain } }` query to the checkout domain's Storefront API. It exists only in the **`unstable`** version (not 2026-04, 2026-07 or 2026-10). It works with or without the Storefront token, and CORS allows any origin (`access-control-allow-origin: *`), but credentialed requests are not allowed.
+- **The cookie.** The answer is `_shopify_cmp` on `formatoschile.cl`. Value format: `3` + one letter per purpose (A analytics, M marketing, P preferences, S sale of data; uppercase granted, lowercase denied) + the caller's region from its IP + a visitor token tied to checkout's HTTP-only `_shopify_essential`. A server-side call from Vercel would therefore stamp the wrong region.
+- **What checkout honours.** Writing a denied `_shopify_cmp` from JavaScript, as a cross-origin call from `www` would have to: **checkout overwrote it with its own "granted" value on the next load, and our GA4 custom pixel still loaded.** The same query made from checkout's own origin with its cookies: the denial stuck and both pixel sandboxes disappeared. The visitor token in a value minted elsewhere does not match checkout's `_shopify_essential`, so checkout discards it. A visitor who has never opened checkout might be fine; a returning one is not.
+- **Shopify's script does not change that.** In classic headless mode (`headlessStorefront`, `checkoutRootDomain`, `storefrontRootDomain`, `storefrontAccessToken`), it makes the same cross-origin call and writes the result client-side under the legacy `_tracking_consent` name. Production's CSP also blocks loading it (`script-src` and `connect-src` have no Shopify entries).
+- **Hydrogen's current way.** Hydrogen 2026.10 has a framework-agnostic `ShopifyScripts` (`@shopify/hydrogen/react`, documented for the Next.js App Router), with `consent: { mode: "custom-banner", setup }`, where `setup` calls `customerPrivacy.setTrackingConsent`. It sets consent through a **same-origin Storefront API proxy** (`/__shopify`, `/api/{version}/graphql.json`, via `handleShopifyRoutes` in `proxy.ts`). That means the Hydrogen dependency, a proxy, Shopify's analytics and perf scripts, and CSP changes. Whether it beats the visitor-token problem for someone who has already opened checkout is untested.
+
+Options when this is picked up again, before 15 October 2027:
+
+- **A. Ask Shopify support first:** how a non-Hydrogen headless store with a custom checkout subdomain is meant to pass consent to checkout, given the test above.
+- **B. Prototype the Hydrogen route** on a branch. Several days; verifiable only on production, because the cookie only works on `formatoschile.cl`. Re-run the same test: opt out on `www` with an existing checkout session, then check that checkout's pixel sandboxes are gone.
+- **C. Turn on "Show cookie banner in checkout"** with the site banner (Shopify admin, see phase 1). Checkout asks for itself; costs some conversion.
+
 ### Checklist
 
 - [x] Banner decision: **off at launch behind `CONSENT_REQUIRED`**, 25 November 2026
@@ -407,7 +427,7 @@ drop in reported conversions is expected, not alarming, and record 15 October
 - [ ] Banner-on path verified once on a preview (flip, check, flip back) so the switch is known to work before it is needed
 - [x] Date to switch the banner on agreed: 15 October 2027 (decided 27 November 2026)
 - [ ] `CONSENT_REQUIRED = true` deployed on 14 October 2027, verified live on the 15th, baseline recorded
-- [ ] Customer Privacy API wired: every choice also sets Shopify's tracking consent for checkout. **Split out of the consent PR, 27 November 2026:** shopify.dev documents headless consent only for Hydrogen (`window.Shopify.loadFeatures('consent-tracking-api')` with `headlessStorefront`, `checkoutRootDomain`, `storefrontRootDomain`, `storefrontAccessToken`, but no loader URL for a non-Hydrogen site, and newer Hydrogen sets consent through HTTP-only cookies via a same-origin Storefront API proxy). Resolve with Shopify support or by reading `@shopify/hydrogen`'s `core/shopify-scripts` before building. Until then an opt-out from the footer does not reach checkout's pixels — acceptable while the banner is off, must be closed before 15 October 2027
+- [ ] Customer Privacy API wired: every choice also sets Shopify's tracking consent for checkout. **Deferred, 1 December 2026** — not needed while the banner is off; must be closed before 15 October 2027. Until then an opt-out from the footer does not reach checkout's pixels. Findings below ("Customer Privacy API: what was tested"); the next step is a question to Shopify support, then option B or C
 - [ ] Container work per the runbook, published
 - [x] Cookie inventory (`docs/cookie-inventory.md`) — site + Shopify checkout cookies (30 November 2026; thank-you page still to observe at the next test order)
 - [ ] Cookie policy and privacy policy pages (Shopify pages, served by the `[page]` route) updated by the client from the inventory
