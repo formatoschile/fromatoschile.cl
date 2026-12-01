@@ -66,15 +66,22 @@ describe("syncWithStoredChoice", () => {
     syncWithStoredChoice();
     expect(consentUpdates()).toHaveLength(0);
 
-    // Another tab rejects everything (with the banner off, from "granted").
-    storeInOtherTab({ analytics: false, advertising: false });
+    // Another tab answers the opposite of the fallback: a rejection with the
+    // banner off (fallback granted), an acceptance with it on (fallback
+    // denied). Either way the choice moves, whichever way CONSENT_REQUIRED is.
+    const other = {
+      analytics: !UNANSWERED_CHOICES.analytics,
+      advertising: !UNANSWERED_CHOICES.advertising,
+    };
+    const ad = other.advertising ? "granted" : "denied";
+    storeInOtherTab(other);
     syncWithStoredChoice();
     expect(consentUpdates()).toEqual([
       {
-        ad_storage: "denied",
-        ad_user_data: "denied",
-        ad_personalization: "denied",
-        analytics_storage: "denied",
+        ad_storage: ad,
+        ad_user_data: ad,
+        ad_personalization: ad,
+        analytics_storage: other.analytics ? "granted" : "denied",
       },
     ]);
 
