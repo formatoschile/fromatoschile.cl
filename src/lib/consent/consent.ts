@@ -356,17 +356,19 @@ export function updateConsent(choices: ConsentChoices): void {
 
   const state = consentStateFrom(choices);
 
+  // The Pixel ignores Consent Mode: tell it directly, so a withdrawal stops
+  // anything it does by itself (container-v3's setup tag turns its own
+  // navigation tracking off, this covers the rest). Absent until the tag ran.
+  // Before the Consent Mode update: on a re-grant, GTM releases the held Meta
+  // tags during that push, and they must find the Pixel already granted.
+  window.fbq?.("consent", choices.advertising ? "grant" : "revoke");
+
   gtag("consent", "update", {
     ad_storage: state.ad_storage,
     ad_user_data: state.ad_user_data,
     ad_personalization: state.ad_personalization,
     analytics_storage: state.analytics_storage,
   });
-
-  // The Pixel ignores Consent Mode: tell it directly, so a withdrawal stops
-  // anything it does by itself (container-v3's setup tag turns its own
-  // navigation tracking off, this covers the rest). Absent until the tag ran.
-  window.fbq?.("consent", choices.advertising ? "grant" : "revoke");
 }
 
 /**

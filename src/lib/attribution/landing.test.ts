@@ -249,6 +249,34 @@ describe("serializeLanding", () => {
     expect(parseLanding(serialized)?.params.utm_source).toBeTruthy();
   });
 
+  test("never shortens a well-formed click ID while shrinking", () => {
+    const huge = "ñ😀".repeat(255);
+    const fbclid = `IwZXh0bgNhZW0BMABhZGlkAasa_aem_${"A1b2-C3d4_".repeat(20)}`;
+    const gclid = "Cj0KCQiA".repeat(25);
+    const landing: LandingContext = {
+      landing: `/${huge}`,
+      referrer: `https://example.com/${huge}`,
+      landedAt: "2026-11-27T15:00:00.000Z",
+      params: {
+        utm_source: huge,
+        utm_medium: huge,
+        utm_campaign: huge,
+        utm_term: huge,
+        utm_content: huge,
+        gclid,
+        fbclid,
+      },
+    };
+
+    const serialized = serializeLanding(landing);
+    const parsed = parseLanding(serialized);
+
+    expect(encodeURIComponent(serialized).length).toBeLessThanOrEqual(3800);
+    expect(parsed?.params.fbclid).toBe(fbclid);
+    expect(parsed?.params.gclid).toBe(gclid);
+    expect(parsed?.params.utm_source?.length).toBeLessThan(255);
+  });
+
   test("leaves a normal landing untouched", () => {
     const landing = landingAt({ path: "/?utm_source=google&gclid=abc" });
 

@@ -83,7 +83,7 @@ correctly, nothing looks wrong.
 Two more things for the Meta tags:
 
 - **Consent ordering.** The Pixel base code must not fire on the default and then again on the update. Trigger it on the consent-granted state (an "Additional consent" check does this: GTM holds the tag until consent is granted, then fires it once). Verify `fbq('init')` runs exactly once per page in the Network tab.
-  In `container-v3.json` the `init` lives in a setup tag (idempotent: loader and `init` are guarded, so a second run does nothing), and every Meta tag, setup included, carries the three consents and the non-production exception. PageView fires on All Pages and on History change, with a guard on the current URL so the same URL is never counted twice (including when both were held for consent and released together).
+  In `container-v3.json` the `init` lives in a setup tag (idempotent: loader and `init` are guarded, so a second run does nothing), and every Meta tag, setup included, carries the three consents and the non-production exception. PageView fires on All Pages and on History change, with a guard on the current **pathname**, so the same path is never counted twice — query-only changes (search, filters, `?Opcion=`) and `#` anchors send no PageView — including when both were held for consent and released together.
 - **Session recording tools** would capture checkout-adjacent behaviour and anything typed on `/contacto`. Not planned; if ever proposed, it is the client's call before it is ours.
 
 Every new vendor moves three things together (RK step 2b): the tag's consent
@@ -121,7 +121,7 @@ Tag Assistant, fresh incognito profile, **production build** (`next build && nex
 
 **Held events are released together (check in Preview, once the Meta tags are live).** A tag waiting for "additional consent" fires as soon as consent is granted, for every event that was held. So: **reject** → browse to a product (`view_item`) and add to cart → **accept** from the footer → the held ViewContent and AddToCart go out **at once**, stamped with the time of the acceptance, not of the visit; the PageView is sent once, for the current pathname only. Record in the version note or here: whether Tag Assistant shows the held tags firing on the consent update, how many Meta requests the Network tab shows right after accepting, and whether the client is comfortable with events from before the choice being sent after it (they were generated while consent was refused; if not, the fix is a trigger condition that only lets view_item / add_to_cart fire while consent is already granted, at the cost of losing them).
 
-Also in Preview, with the Network tab filtered on `facebook`: on **reject**, no request to `facebook.com/tr` on any navigation (the setup tag turns off the Pixel's own history tracking, so a client-side navigation must not send anything), and `fbq('consent','revoke')` has been called (`fbq.getState` or the console).
+Also in Preview, with the Network tab filtered on `facebook`: on **reject** in a fresh profile, no request to `facebook.com/tr` on any navigation, and `window.fbq` is undefined (the setup tag never ran, so there is nothing to revoke). Then **accept**, browse, and **reject from the footer**: from that moment no request to `facebook.com/tr` on any navigation (the setup tag turned off the Pixel's own history tracking, and `updateConsent` called `fbq('consent','revoke')`), and `_fbp` / `_fbc` are gone.
 
 ## 6. Cookies, per choice
 
